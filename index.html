@@ -71,28 +71,46 @@
             border: 1px dashed #f59e0b;
         }
 
-        /* Clean full-width styling during PDF capture so left side is never shifted or clipped */
+        /* Clean full-width styling during PDF capture so left/right sides fit 100% cleanly */
         .pdf-export-mode {
             width: 100% !important;
             max-width: 100% !important;
             margin: 0 !important;
-            padding: 8px !important;
+            padding: 6px 10px !important;
             border: none !important;
             box-shadow: none !important;
             border-radius: 0 !important;
             background: #ffffff !important;
+            box-sizing: border-box !important;
         }
         .pdf-export-mode .overflow-x-auto {
             overflow: visible !important;
+            width: 100% !important;
         }
         .pdf-export-mode table {
             width: 100% !important;
-            font-size: 10px !important;
+            table-layout: auto !important;
+            font-size: 9.5px !important;
         }
         .pdf-export-mode th,
         .pdf-export-mode td {
             padding: 3px 4px !important;
             min-width: 0 !important;
+            max-width: none !important;
+            white-space: nowrap !important;
+        }
+        .pdf-export-mode th.col-sl,
+        .pdf-export-mode td.col-sl {
+            width: 24px !important;
+        }
+        .pdf-export-mode th.col-name,
+        .pdf-export-mode td.col-name {
+            width: 1% !important;
+            padding-right: 8px !important;
+        }
+        .pdf-export-mode th.col-total,
+        .pdf-export-mode td.col-total {
+            padding-right: 6px !important;
         }
 
         @media print {
@@ -338,9 +356,9 @@
                                     </select>
                                 </div>
 
-                                <!-- Target Month (Auto-locked to earliest due month) -->
+                                <!-- Target Month (Auto-locked to earliest due/upcoming month) -->
                                 <div>
-                                    <label id="lblDepositMonth" class="block text-sm font-semibold text-slate-700 mb-1">জমার মাস (বকেয়া অনুযায়ী নির্ধারিত)</label>
+                                    <label id="lblDepositMonth" class="block text-sm font-semibold text-slate-700 mb-1">জমার মাস (স্বয়ংক্রিয় নির্ধারিত)</label>
                                     <select id="monthSelect" required disabled class="w-full px-3 py-2.5 bg-slate-100 border border-slate-300 rounded-xl text-sm font-bold text-slate-700 cursor-not-allowed focus:outline-none">
                                     </select>
                                     <p id="dueMonthHint" class="text-[11px] text-teal-700 font-semibold mt-1"></p>
@@ -753,25 +771,25 @@
         ];
 
         const MONTHS_CONFIG = [
-            { key: "Jun-2026", monthCode: "Jun", bn: "জুন", en: "June", year: "2026", yearBn: "২০২৬" },
-            { key: "Jul-2026", monthCode: "Jul", bn: "জুলাই", en: "July", year: "2026", yearBn: "২০২৬" },
-            { key: "Aug-2026", monthCode: "Aug", bn: "আগস্ট", en: "August", year: "2026", yearBn: "২০২৬" },
-            { key: "Sep-2026", monthCode: "Sep", bn: "সেপ্টেম্বর", en: "September", year: "2026", yearBn: "২০২৬" },
-            { key: "Oct-2026", monthCode: "Oct", bn: "অক্টোবর", en: "October", year: "2026", yearBn: "২০২৬" },
-            { key: "Nov-2026", monthCode: "Nov", bn: "নভেম্বর", en: "November", year: "2026", yearBn: "২০২৬" },
-            { key: "Dec-2026", monthCode: "Dec", bn: "ডিসেম্বর", en: "December", year: "2026", yearBn: "২০২৬" },
-            { key: "Jan-2027", monthCode: "Jan", bn: "জানুয়ারি", en: "January", year: "2027", yearBn: "২০২৭" },
-            { key: "Feb-2027", monthCode: "Feb", bn: "ফেব্রুয়ারি", en: "February", year: "2027", yearBn: "২০২৭" },
-            { key: "Mar-2027", monthCode: "Mar", bn: "মার্চ", en: "March", year: "2027", yearBn: "২০২৭" },
-            { key: "Apr-2027", monthCode: "Apr", bn: "এপ্রিল", en: "April", year: "2027", yearBn: "২০২৭" },
-            { key: "May-2027", monthCode: "May", bn: "মে", en: "May", year: "2027", yearBn: "২০২৭" },
-            { key: "Jun-2027", monthCode: "Jun", bn: "জুন", en: "June", year: "2027", yearBn: "২০২৭" },
-            { key: "Jul-2027", monthCode: "Jul", bn: "জুলাই", en: "July", year: "2027", yearBn: "২০২৭" },
-            { key: "Aug-2027", monthCode: "Aug", bn: "আগস্ট", en: "August", year: "2027", yearBn: "২০২৭" },
-            { key: "Sep-2027", monthCode: "Sep", bn: "সেপ্টেম্বর", en: "September", year: "2027", yearBn: "২০২৭" },
-            { key: "Oct-2027", monthCode: "Oct", bn: "অক্টোবর", en: "October", year: "2027", yearBn: "২০২৭" },
-            { key: "Nov-2027", monthCode: "Nov", bn: "নভেম্বর", en: "November", year: "2027", yearBn: "২০২৭" },
-            { key: "Dec-2027", monthCode: "Dec", bn: "ডিসেম্বর", en: "December", year: "2027", yearBn: "২০২৭" }
+            { key: "Jun-2026", monthCode: "Jun", monthNum: 6, bn: "জুন", en: "June", year: "2026", yearBn: "২০২৬" },
+            { key: "Jul-2026", monthCode: "Jul", monthNum: 7, bn: "জুলাই", en: "July", year: "2026", yearBn: "২০২৬" },
+            { key: "Aug-2026", monthCode: "Aug", monthNum: 8, bn: "আগস্ট", en: "August", year: "2026", yearBn: "২০২৬" },
+            { key: "Sep-2026", monthCode: "Sep", monthNum: 9, bn: "সেপ্টেম্বর", en: "September", year: "2026", yearBn: "২০২৬" },
+            { key: "Oct-2026", monthCode: "Oct", monthNum: 10, bn: "অক্টোবর", en: "October", year: "2026", yearBn: "২০২৬" },
+            { key: "Nov-2026", monthCode: "Nov", monthNum: 11, bn: "নভেম্বর", en: "November", year: "2026", yearBn: "২০২৬" },
+            { key: "Dec-2026", monthCode: "Dec", monthNum: 12, bn: "ডিসেম্বর", en: "December", year: "2026", yearBn: "২০২৬" },
+            { key: "Jan-2027", monthCode: "Jan", monthNum: 1, bn: "জানুয়ারি", en: "January", year: "2027", yearBn: "২০২৭" },
+            { key: "Feb-2027", monthCode: "Feb", monthNum: 2, bn: "ফেব্রুয়ারি", en: "February", year: "2027", yearBn: "২০২৭" },
+            { key: "Mar-2027", monthCode: "Mar", monthNum: 3, bn: "মার্চ", en: "March", year: "2027", yearBn: "২০২৭" },
+            { key: "Apr-2027", monthCode: "Apr", monthNum: 4, bn: "এপ্রিল", en: "April", year: "2027", yearBn: "২০২৭" },
+            { key: "May-2027", monthCode: "May", monthNum: 5, bn: "মে", en: "May", year: "2027", yearBn: "২০২৭" },
+            { key: "Jun-2027", monthCode: "Jun", monthNum: 6, bn: "জুন", en: "June", year: "2027", yearBn: "২০২৭" },
+            { key: "Jul-2027", monthCode: "Jul", monthNum: 7, bn: "জুলাই", en: "July", year: "2027", yearBn: "২০২৭" },
+            { key: "Aug-2027", monthCode: "Aug", monthNum: 8, bn: "আগস্ট", en: "August", year: "2027", yearBn: "২০২৭" },
+            { key: "Sep-2027", monthCode: "Sep", monthNum: 9, bn: "সেপ্টেম্বর", en: "September", year: "2027", yearBn: "২০২৭" },
+            { key: "Oct-2027", monthCode: "Oct", monthNum: 10, bn: "অক্টোবর", en: "October", year: "2027", yearBn: "২০২৭" },
+            { key: "Nov-2027", monthCode: "Nov", monthNum: 11, bn: "নভেম্বর", en: "November", year: "2027", yearBn: "২০২৭" },
+            { key: "Dec-2027", monthCode: "Dec", monthNum: 12, bn: "ডিসেম্বর", en: "December", year: "2027", yearBn: "২০২৭" }
         ];
 
         const UNIQUE_MONTH_CODES = [
@@ -799,6 +817,7 @@
 
         let firebaseDb = null;
         let isCloudSyncActive = false;
+        let hasLoadedFromCloudOnce = false;
         let membersList = [...DEFAULT_MEMBERS];
         let deposits = [];
         let ledgerSpan = 1; // 1, 2, 3, 6, or 12 months
@@ -1002,7 +1021,7 @@
             document.getElementById('monthlyFixedBadge').textContent = isBn ? 'মাসিক নির্ধারিত সঞ্চয়: ৳ ৫,০০০/-' : 'Fixed Monthly Savings: ৳ 5,000/-';
             document.getElementById('lblDepositMemberName').textContent = isBn ? 'সদস্যের নাম' : 'Member Name';
             document.getElementById('lockedBadgeText').textContent = isBn ? 'নির্ধারিত' : 'Locked';
-            document.getElementById('lblDepositMonth').textContent = isBn ? 'জমার মাস (বকেয়া অনুযায়ী নির্ধারিত)' : 'Deposit Month (Auto-set by Due)';
+            document.getElementById('lblDepositMonth').textContent = isBn ? 'জমার মাস (স্বয়ংক্রিয় নির্ধারিত)' : 'Deposit Month (Auto-Assigned)';
             document.getElementById('lblDepositAmount').textContent = isBn ? 'জমার পরিমাণ (টাকা)' : 'Deposit Amount (BDT)';
             document.getElementById('lblPaymentMethod').textContent = isBn ? 'পেমেন্ট মাধ্যম *' : 'Payment Method *';
 
@@ -1166,7 +1185,7 @@
                     deposits = Array.isArray(parsedDeposits) ? parsedDeposits : buildInitialDeposits();
                 } else {
                     deposits = buildInitialDeposits();
-                    saveState();
+                    localStorage.setItem('sp_deposits_v8', JSON.stringify(deposits));
                 }
 
                 if (savedSession) {
@@ -1180,16 +1199,15 @@
                 membersList = [...DEFAULT_MEMBERS];
                 deposits = buildInitialDeposits();
                 currentSession = null;
-                saveState();
             }
         }
 
-        function saveState() {
+        function saveState(forceCloudWrite = false) {
             try {
                 localStorage.setItem('sp_members_v8', JSON.stringify(membersList));
                 localStorage.setItem('sp_deposits_v8', JSON.stringify(deposits));
                 localStorage.setItem('sp_settings_v8', JSON.stringify(settings));
-                if (isCloudSyncActive && firebaseDb) {
+                if (isCloudSyncActive && firebaseDb && (hasLoadedFromCloudOnce || forceCloudWrite)) {
                     firebaseDb.ref('shopno_puron_fund_v1').set({
                         membersList,
                         deposits,
@@ -1217,6 +1235,7 @@
                 fundRef.on('value', (snapshot) => {
                     const cloudData = snapshot.val();
                     isCloudSyncActive = true;
+                    hasLoadedFromCloudOnce = true;
                     updateCloudSyncBadgeText();
 
                     if (cloudData) {
@@ -1247,7 +1266,7 @@
                             }
                         }
                     } else {
-                        saveState();
+                        saveState(true);
                     }
                 });
             } catch (e) {
@@ -1408,6 +1427,25 @@
         }
 
         // ==================== MONTH DUE & AUTO-ALLOCATION HELPERS ====================
+        // A month becomes officially overdue only AFTER the 10th day of that month
+        function isMonthOverdueByDate(monthObj) {
+            if (!monthObj) return false;
+            const now = new Date();
+            const curYear = now.getFullYear();
+            const curMonth = now.getMonth() + 1; // 1–12
+            const curDay = now.getDate();
+
+            const targetYear = parseInt(monthObj.year, 10);
+            const targetMonth = monthObj.monthNum;
+
+            if (targetYear < curYear) return true;
+            if (targetYear > curYear) return false;
+            if (targetMonth < curMonth) return true;
+            if (targetMonth > curMonth) return false;
+            // Same month & year: overdue only after the 10th
+            return curDay > 10;
+        }
+
         function getMonthBalance(memberId, monthKey) {
             const matching = deposits.filter(
                 d => d.memberId === memberId && d.monthKey === monthKey && (d.status === 'verified' || d.status === 'pending')
@@ -1436,18 +1474,34 @@
             if (!memberId || !monthSelect) return;
 
             const isBn = currentLang === 'bn';
-            const dueMonth = getEarliestDueMonthForMember(memberId);
-            const bal = getMonthBalance(memberId, dueMonth.key);
-            monthSelect.value = dueMonth.key;
+            const nextMonth = getEarliestDueMonthForMember(memberId);
+            const bal = getMonthBalance(memberId, nextMonth.key);
+            const overdue = isMonthOverdueByDate(nextMonth);
+            monthSelect.value = nextMonth.key;
+
             if (hint) {
-                if (bal.totalCommitted > 0 && bal.remaining > 0) {
-                    hint.textContent = isBn
-                        ? `সর্বপ্রথম বকেয়া মাস: ${dueMonth.bn} ${dueMonth.yearBn} (আংশিক জমা: ৳ ${toBnNum(bal.totalCommitted)}, বাকি: ৳ ${toBnNum(bal.remaining)})`
-                        : `Earliest Due Month: ${dueMonth.en} ${dueMonth.year} (Partial Paid: ৳ ${bal.totalCommitted}, Remaining: ৳ ${bal.remaining})`;
+                if (overdue) {
+                    hint.className = "text-[11px] text-red-700 font-semibold mt-1";
+                    if (bal.totalCommitted > 0 && bal.remaining > 0) {
+                        hint.textContent = isBn
+                            ? `⚠️ বকেয়া মাস: ${nextMonth.bn} ${nextMonth.yearBn} (আংশিক জমা: ৳ ${toBnNum(bal.totalCommitted)}, বাকি: ৳ ${toBnNum(bal.remaining)})`
+                            : `⚠️ Overdue Month: ${nextMonth.en} ${nextMonth.year} (Partial Paid: ৳ ${bal.totalCommitted}, Due: ৳ ${bal.remaining})`;
+                    } else {
+                        hint.textContent = isBn
+                            ? `⚠️ বকেয়া মাস: ${nextMonth.bn} ${nextMonth.yearBn} (১০ তারিখের পর বকেয়া)`
+                            : `⚠️ Overdue Month: ${nextMonth.en} ${nextMonth.year} (Past 10th of month)`;
+                    }
                 } else {
-                    hint.textContent = isBn
-                        ? `সর্বপ্রথম বকেয়া মাস: ${dueMonth.bn} ${dueMonth.yearBn}`
-                        : `Earliest Due Month: ${dueMonth.en} ${dueMonth.year}`;
+                    hint.className = "text-[11px] text-teal-700 font-semibold mt-1";
+                    if (bal.totalCommitted > 0 && bal.remaining > 0) {
+                        hint.textContent = isBn
+                            ? `✔️ বর্তমান কোনো বকেয়া নেই • পরবর্তী সঞ্চয়ের মাস: ${nextMonth.bn} ${nextMonth.yearBn} (আংশিক জমা: ৳ ${toBnNum(bal.totalCommitted)}, বাকি: ৳ ${toBnNum(bal.remaining)})`
+                            : `✔️ No Overdue • Next Savings Month: ${nextMonth.en} ${nextMonth.year} (Partial: ৳ ${bal.totalCommitted}, Remaining: ৳ ${bal.remaining})`;
+                    } else {
+                        hint.textContent = isBn
+                            ? `✔️ কোনো বকেয়া নেই • আগাম / পরবর্তী সঞ্চয়ের মাস: ${nextMonth.bn} ${nextMonth.yearBn} (প্রতি মাসের ১০ তারিখের পর বকেয়া হয়)`
+                            : `✔️ No Overdue • Upcoming / Advance Month: ${nextMonth.en} ${nextMonth.year} (Due after 10th of each month)`;
+                    }
                 }
             }
             updateAllocationPreview();
@@ -1519,9 +1573,17 @@
                 const m = MONTHS_CONFIG.find(item => item.key === opt.value);
                 if (m) {
                     const bal = getMonthBalance(memberId, m.key);
-                    const statusTag = isBn
-                        ? (bal.remaining === 0 ? ' (পরিশোধিত)' : (bal.totalCommitted > 0 ? ` (বাকি ৳${toBnNum(bal.remaining)})` : ''))
-                        : (bal.remaining === 0 ? ' (Paid)' : (bal.totalCommitted > 0 ? ` (Due ৳${bal.remaining})` : ''));
+                    const overdue = isMonthOverdueByDate(m);
+                    let statusTag = '';
+                    if (bal.remaining === 0) {
+                        statusTag = isBn ? ' (পরিশোধিত)' : ' (Paid)';
+                    } else if (overdue) {
+                        statusTag = isBn
+                            ? (bal.totalCommitted > 0 ? ` (বকেয়া ৳${toBnNum(bal.remaining)})` : ' (বকেয়া)')
+                            : (bal.totalCommitted > 0 ? ` (Overdue ৳${bal.remaining})` : ' (Overdue)');
+                    } else {
+                        statusTag = isBn ? ' (আগাম)' : ' (Advance)';
+                    }
                     opt.text = `${getMonthDisplay(m)}${statusTag}`;
                 }
             });
@@ -1891,9 +1953,9 @@
                 let html = `
                     <thead>
                         <tr class="table-header-teal text-left">
-                            <th class="cell-border py-2.5 px-3 w-16 text-center">${isBn ? 'ক্রঃ নং' : 'SL'}</th>
-                            <th class="cell-border py-2.5 px-4">${isBn ? 'সদস্যের নাম (১৭ জন)' : 'Member Name (17 Members)'}</th>
-                            <th class="cell-border py-2.5 px-4 text-right w-44">${isBn ? `জমা (${mName} ${mYear})` : `Deposit (${mName} ${mYear})`}</th>
+                            <th class="cell-border py-2.5 px-3 w-16 text-center col-sl">${isBn ? 'ক্রঃ নং' : 'SL'}</th>
+                            <th class="cell-border py-2.5 px-4 col-name">${isBn ? 'সদস্যের নাম (১৭ জন)' : 'Member Name (17 Members)'}</th>
+                            <th class="cell-border py-2.5 px-4 text-right w-44 col-total">${isBn ? `জমা (${mName} ${mYear})` : `Deposit (${mName} ${mYear})`}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -1918,9 +1980,9 @@
 
                     html += `
                         <tr class="hover:bg-teal-50/40 transition">
-                            <td class="cell-border py-2 px-3 text-center font-semibold bg-slate-50">${formatSerial(member.id)}</td>
-                            <td class="cell-border py-2 px-4 font-bold text-slate-800">${getMemberDisplayName(member)}</td>
-                            <td class="cell-border py-2 px-4 text-right">${statusCell}</td>
+                            <td class="cell-border py-2 px-3 text-center font-semibold bg-slate-50 col-sl">${formatSerial(member.id)}</td>
+                            <td class="cell-border py-2 px-4 font-bold text-slate-800 col-name">${getMemberDisplayName(member)}</td>
+                            <td class="cell-border py-2 px-4 text-right col-total">${statusCell}</td>
                         </tr>
                     `;
                 });
@@ -1930,7 +1992,7 @@
                     <tfoot>
                         <tr class="table-sub-header font-bold">
                             <td colspan="2" class="cell-border py-2.5 px-4 text-right">${isBn ? `সর্বমোট অনুমোদিত জমা (${mName} ${mYear}):` : `Total Verified Deposit (${mName} ${mYear}):`}</td>
-                            <td class="cell-border py-2.5 px-4 text-right text-base">৳ ${formatNum(totalVerified)}/-</td>
+                            <td class="cell-border py-2.5 px-4 text-right text-base col-total">৳ ${formatNum(totalVerified)}/-</td>
                         </tr>
                     </tfoot>
                 `;
@@ -1962,10 +2024,10 @@
                 let html = `
                     <thead>
                         <tr class="table-header-teal text-center">
-                            <th class="cell-border py-2 px-1.5 w-9">${isBn ? 'ক্রঃ' : 'SL'}</th>
-                            <th class="cell-border py-2 px-2 text-left min-w-[125px] max-w-[140px]">${isBn ? 'সদস্যের নাম' : 'Member Name'}</th>
-                            ${visibleMonths.map(m => `<th class="cell-border py-2 px-2 min-w-[68px]">${getMonthNameOnly(m)}${firstM.year !== lastM.year ? '<br><span class="text-[10px] font-normal">' + getYearDisplay(m.year) + '</span>' : ''}</th>`).join('')}
-                            <th class="cell-border py-2 px-2.5 min-w-[80px]">${isBn ? 'মোট' : 'Total'}</th>
+                            <th class="cell-border py-2 px-1.5 w-9 col-sl">${isBn ? 'ক্রঃ' : 'SL'}</th>
+                            <th class="cell-border py-2 px-2 text-left whitespace-nowrap col-name">${isBn ? 'সদস্যের নাম' : 'Member Name'}</th>
+                            ${visibleMonths.map(m => `<th class="cell-border py-2 px-2 min-w-[66px]">${getMonthNameOnly(m)}${firstM.year !== lastM.year ? '<br><span class="text-[10px] font-normal">' + getYearDisplay(m.year) + '</span>' : ''}</th>`).join('')}
+                            <th class="cell-border py-2 px-2.5 min-w-[78px] col-total">${isBn ? 'মোট' : 'Total'}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -1996,10 +2058,10 @@
 
                     html += `
                         <tr class="hover:bg-teal-50/40">
-                            <td class="cell-border py-1.5 px-1.5 text-center font-semibold bg-slate-50">${formatSerial(member.id)}</td>
-                            <td class="cell-border py-1.5 px-2 font-bold text-slate-800 bg-white whitespace-nowrap">${getMemberDisplayName(member)}</td>
+                            <td class="cell-border py-1.5 px-1.5 text-center font-semibold bg-slate-50 col-sl">${formatSerial(member.id)}</td>
+                            <td class="cell-border py-1.5 px-2 font-bold text-slate-800 bg-white whitespace-nowrap col-name">${getMemberDisplayName(member)}</td>
                             ${monthCells}
-                            <td class="cell-border py-1.5 px-2.5 text-right font-bold text-[#135d66]">${formatNum(rowTotal)}/-</td>
+                            <td class="cell-border py-1.5 px-2.5 text-right font-bold text-[#135d66] col-total">${formatNum(rowTotal)}/-</td>
                         </tr>
                     `;
                 });
@@ -2009,7 +2071,7 @@
                     <tfoot>
                         <tr class="table-sub-header font-bold">
                             <td colspan="${visibleMonths.length + 2}" class="cell-border py-2 px-3 text-right">${isBn ? 'সর্বমোট তহবিল:' : 'Grand Total Fund:'}</td>
-                            <td class="cell-border py-2 px-3 text-right">${formatNum(grandTotal)}/-</td>
+                            <td class="cell-border py-2 px-3 text-right col-total">${formatNum(grandTotal)}/-</td>
                         </tr>
                     </tfoot>
                 `;
@@ -2338,7 +2400,7 @@
             html2pdf().set(opt).from(element).save();
         }
 
-        // 10. Export Ledger (PDF & Excel CSV) - Zero Left Offset & Auto-Fit All Columns
+        // 10. Export Ledger (PDF & Excel CSV) - Compact Name Column & Full Page Auto-Fit
         function downloadPDF() {
             const element = document.getElementById('ledgerReportContent');
             const selectedYear = document.getElementById('ledgerYearSelect').value;
@@ -2356,10 +2418,9 @@
             const prevScrollY = window.scrollY;
             window.scrollTo(0, 0);
 
-            // Clone offscreen at exact left=0 so page layout/centering never shifts PDF left margin
             const clone = element.cloneNode(true);
             clone.classList.add('pdf-export-mode');
-            const targetWidth = isWide ? 1060 : 740;
+            const targetWidth = isWide ? 1050 : 730;
             const wrapper = document.createElement('div');
             wrapper.style.position = 'fixed';
             wrapper.style.left = '0';
@@ -2371,7 +2432,7 @@
             document.body.appendChild(wrapper);
 
             const opt = {
-                margin: [0.2, 0.2, 0.2, 0.2],
+                margin: [0.22, 0.25, 0.22, 0.25],
                 filename: filename,
                 image: { type: 'jpeg', quality: 0.98 },
                 html2canvas: {
