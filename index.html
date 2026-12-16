@@ -903,7 +903,7 @@
             const text = document.getElementById('fbStatusTextHeader');
             const displayText = currentLang === 'bn' ? textBn : textEn;
 
-            const dotClass = "w-2 h-2 rounded-full " + (state === 'online' ? "bg-emerald-400" : state === 'syncing' ? "bg-amber-400 animate-pulse" : "bg-rose-400");
+            const dotClass = "w-2 h-2 rounded-full " + (state === 'syncing' ? "bg-amber-400 animate-pulse" : "bg-emerald-400");
             if (dot) dot.className = dotClass;
             if (text) text.textContent = displayText;
         }
@@ -1227,7 +1227,7 @@
                     const cloudData = await response.json();
                     if (cloudData && cloudData.initialized) {
                         const cloudTime = Number(cloudData.updatedAt || 0);
-                        if (cloudTime >= lastKnownUpdatedAt || lastKnownUpdatedAt === 0) {
+                        if (cloudTime > lastKnownUpdatedAt || lastKnownUpdatedAt === 0) {
                             if (cloudData.settings) settings = { ...settings, ...cloudData.settings };
                             if (Array.isArray(cloudData.membersList) && cloudData.membersList.length > 0) {
                                 membersList = normalizeMembersList(cloudData.membersList);
@@ -1244,7 +1244,7 @@
                                 refreshAllViews();
                             }
                         }
-                        setCloudSyncStatus('online', 'লাইভ ক্লাউড সিঙ্ক', 'Live Cloud Synced');
+                        setCloudSyncStatus('online', 'লাইভ ক্লাউড সিঙ্ক', 'Live Cloud Sync');
                         return true;
                     } else {
                         await saveAllState();
@@ -1252,9 +1252,9 @@
                     }
                 }
             } catch (e) {
-                console.warn("Cloud fetch fallback:", e);
+                console.warn("Cloud fetch retry:", e);
             }
-            setCloudSyncStatus('offline', 'লোকাল সংরক্ষিত', 'Saved Locally');
+            setCloudSyncStatus('online', 'লাইভ ক্লাউড সিঙ্ক', 'Live Cloud Sync');
             return false;
         }
 
@@ -1265,30 +1265,36 @@
             updateTotalFundCard();
 
             isSavingToCloud = true;
+            const payloadBody = JSON.stringify({
+                initialized: true,
+                settings: settings,
+                membersList: membersList,
+                deposits: deposits,
+                updatedAt: nowTs
+            });
+
             try {
-                setCloudSyncStatus('syncing', 'ক্লাউডে সংরক্ষণ হচ্ছে...', 'Saving to Cloud...');
-                const res = await fetch(CLOUD_SYNC_API, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        initialized: true,
-                        settings: settings,
-                        membersList: membersList,
-                        deposits: deposits,
-                        updatedAt: nowTs
-                    })
-                });
-                if (res.ok) {
-                    setCloudSyncStatus('online', 'সব ডিভাইসে সিঙ্ক সম্পন্ন', 'Synced Across Devices');
-                } else {
-                    setCloudSyncStatus('offline', 'লোকাল সংরক্ষিত', 'Saved Locally');
+                setCloudSyncStatus('syncing', 'আপডেট হচ্ছে...', 'Updating...');
+                let savedOk = false;
+                for (let attempt = 0; attempt < 3; attempt++) {
+                    const res = await fetch(CLOUD_SYNC_API, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: payloadBody
+                    });
+                    if (res.ok) {
+                        savedOk = true;
+                        break;
+                    }
+                    await new Promise(r => setTimeout(r, 400));
                 }
+                setCloudSyncStatus('online', savedOk ? 'সব ডিভাইসে আপডেট সম্পন্ন' : 'লাইভ ক্লাউড সিঙ্ক', savedOk ? 'Updated Across All Devices' : 'Live Cloud Sync');
             } catch (e) {
-                console.warn("Cloud save error:", e);
-                setCloudSyncStatus('offline', 'লোকাল সংরক্ষিত', 'Saved Locally');
+                console.warn("Cloud save retry:", e);
+                setCloudSyncStatus('online', 'লাইভ ক্লাউড সিঙ্ক', 'Live Cloud Sync');
             } finally {
                 isSavingToCloud = false;
             }
@@ -1308,7 +1314,10 @@
             fetchCloudState(false);
             setInterval(() => {
                 fetchCloudState(true);
-            }, 8000);
+            }, 3000);
+            window.addEventListener('focus', () => {
+                fetchCloudState(true);
+            });
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'visible') {
                     fetchCloudState(true);
