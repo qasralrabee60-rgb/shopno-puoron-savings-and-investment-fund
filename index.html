@@ -89,28 +89,42 @@
         }
         .pdf-export-mode table {
             width: 100% !important;
-            table-layout: auto !important;
+            table-layout: fixed !important;
             font-size: 9.5px !important;
         }
         .pdf-export-mode th,
         .pdf-export-mode td {
-            padding: 3px 4px !important;
+            padding: 3.5px 2px !important;
             min-width: 0 !important;
             max-width: none !important;
             white-space: nowrap !important;
+            text-align: center !important;
         }
         .pdf-export-mode th.col-sl,
         .pdf-export-mode td.col-sl {
-            width: 24px !important;
+            width: 26px !important;
+            text-align: center !important;
         }
         .pdf-export-mode th.col-name,
         .pdf-export-mode td.col-name {
-            width: 1% !important;
-            padding-right: 8px !important;
+            width: 165px !important;
+            padding-left: 6px !important;
+            padding-right: 6px !important;
+            text-align: left !important;
+            font-size: 11px !important;
+            font-weight: 700 !important;
         }
         .pdf-export-mode th.col-total,
         .pdf-export-mode td.col-total {
-            padding-right: 6px !important;
+            width: 68px !important;
+            padding-left: 3px !important;
+            padding-right: 3px !important;
+            text-align: center !important;
+            font-weight: 700 !important;
+        }
+        .pdf-export-mode tfoot td:first-child {
+            text-align: right !important;
+            padding-right: 8px !important;
         }
 
         @media print {
@@ -251,7 +265,7 @@
                         <span>🏦</span> সর্বমোট সঞ্চয় তহবিল (অনুমোদিত)
                     </p>
                     <p id="totalFundCardAmount" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                        ৳ ৫,৯৫,০০০/-
+                        ৫,৯৫,০০০/-
                     </p>
                     <p id="totalFundCardSub" class="text-[11px] sm:text-xs text-[#d0f6f5]">
                         ১৭ জন সদস্যের সকল অনুমোদিত জমার মোট পরিমাণ
@@ -620,9 +634,36 @@
                                     <h2 id="memberPinTableTitle" class="text-lg font-bold text-slate-800 flex items-center gap-2">
                                         <span>👥</span> সদস্যদের নাম, হোয়াটসঅ্যাপ ও পিন (PIN) সম্পাদনা
                                     </h2>
-                                    <p id="memberPinTableDesc" class="text-xs text-slate-500 mt-0.5">এখান থেকে যেকোনো সদস্যের সঠিক নাম, হোয়াটসঅ্যাপ নম্বর এবং গোপন পিন পরিবর্তন করে সংরক্ষণ করতে পারবেন।</p>
+                                    <p id="memberPinTableDesc" class="text-xs text-slate-500 mt-0.5">এখান থেকে নতুন সদস্য যোগ করতে, বাদ দিতে অথবা যেকোনো সদস্যের নাম, হোয়াটসঅ্যাপ ও পিন পরিবর্তন করতে পারবেন।</p>
                                 </div>
                             </div>
+
+                            <!-- Add New Member Form (Admin 1 Only) -->
+                            <form onsubmit="addNewMemberByAdmin(event)" class="mb-4 p-3.5 bg-teal-50/70 border border-teal-200 rounded-xl">
+                                <p id="addNewMemberHeading" class="text-xs font-bold text-[#0d6970] mb-2.5 flex items-center gap-1.5">
+                                    <span>➕</span> নতুন সদস্য যোগ করুন
+                                </p>
+                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                                    <div class="sm:col-span-5">
+                                        <input type="text" id="newMemberNameInput" required placeholder="নতুন সদস্যের নাম লিখুন"
+                                            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-[#135d66] focus:outline-none">
+                                    </div>
+                                    <div class="sm:col-span-3">
+                                        <input type="tel" id="newMemberWaInput" placeholder="হোয়াটসঅ্যাপ (যেমন: 017XXXXXXXX)"
+                                            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm font-mono font-semibold text-slate-800 focus:ring-2 focus:ring-[#135d66] focus:outline-none">
+                                    </div>
+                                    <div class="sm:col-span-2">
+                                        <input type="text" id="newMemberPinInput" maxlength="6" required placeholder="পিন (যেমন: 1118)"
+                                            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm font-mono font-bold text-slate-800 focus:ring-2 focus:ring-[#135d66] focus:outline-none">
+                                    </div>
+                                    <div class="sm:col-span-2">
+                                        <button id="btnAddNewMember" type="submit" class="w-full h-full bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer">
+                                            ➕ যোগ করুন
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+
                             <div class="overflow-x-auto">
                                 <table class="w-full text-left border-collapse text-xs sm:text-sm">
                                     <thead id="memberPinTableHead">
@@ -631,7 +672,7 @@
                                             <th class="p-2.5 font-bold">সদস্যের নাম</th>
                                             <th class="p-2.5 font-bold w-36">হোয়াটসঅ্যাপ</th>
                                             <th class="p-2.5 font-bold w-24">পিন (PIN)</th>
-                                            <th class="p-2.5 font-bold text-right w-24">অ্যাকশন</th>
+                                            <th class="p-2.5 font-bold text-right w-36">অ্যাকশন</th>
                                         </tr>
                                     </thead>
                                     <tbody id="memberPinTableBody" class="divide-y divide-slate-100">
@@ -744,6 +785,35 @@
                     </button>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- ==================== ADMIN PIN CONFIRMATION MODAL ==================== -->
+    <div id="adminPinConfirmModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 no-print">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
+            <div id="pinConfirmHeader" class="bg-[#0d6970] text-white px-5 py-3.5 flex justify-between items-center">
+                <h3 id="pinConfirmTitle" class="font-bold text-base flex items-center gap-2">
+                    <span>🔐</span> এডমিন পিন নিশ্চিতকরণ
+                </h3>
+                <button type="button" onclick="closeAdminPinConfirmModal()" class="text-white/80 hover:text-white text-2xl leading-none font-bold cursor-pointer">&times;</button>
+            </div>
+            <form onsubmit="submitAdminPinConfirmation(event)" class="p-5 space-y-4">
+                <p id="pinConfirmMessage" class="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed"></p>
+                <div>
+                    <label id="lblPinConfirmInput" class="block text-xs font-bold text-slate-600 mb-1">এডমিন ১-এর গোপন পিন দিন *</label>
+                    <input type="password" id="adminPinConfirmInput" inputmode="numeric" maxlength="8" required placeholder="এডমিন পিন লিখুন"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold tracking-widest focus:ring-2 focus:ring-[#0d6970] focus:outline-none">
+                </div>
+                <div id="pinConfirmError" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-lg"></div>
+                <div class="flex gap-2 pt-1">
+                    <button id="btnPinConfirmSubmit" type="submit" class="flex-1 bg-[#0d6970] hover:bg-[#094e54] text-white font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition cursor-pointer">
+                        ✔️ নিশ্চিত করুন
+                    </button>
+                    <button id="btnPinConfirmCancel" type="button" onclick="closeAdminPinConfirmModal()" class="px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl text-xs font-bold transition cursor-pointer">
+                        বাতিল
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -955,12 +1025,12 @@
                     : `<span>🏦</span> Total Verified Savings Fund`;
             }
             if (amountEl) {
-                amountEl.textContent = `৳ ${formatCurrencyNumber(totalVerified)}/-`;
+                amountEl.textContent = `${formatCurrencyNumber(totalVerified)}/-`;
             }
             if (subEl) {
                 subEl.textContent = isBn
-                    ? `১৭ জন সদস্যের সকল অনুমোদিত জমার মোট পরিমাণ`
-                    : `Combined verified savings of all 17 members`;
+                    ? `${toBnNum(membersList.length)} জন সদস্যের সকল অনুমোদিত জমার মোট পরিমাণ`
+                    : `Combined verified savings of all ${membersList.length} members`;
             }
         }
 
@@ -1954,7 +2024,7 @@
                     <thead>
                         <tr class="table-header-teal text-left">
                             <th class="cell-border py-2.5 px-3 w-16 text-center col-sl">${isBn ? 'ক্রঃ নং' : 'SL'}</th>
-                            <th class="cell-border py-2.5 px-4 col-name">${isBn ? 'সদস্যের নাম (১৭ জন)' : 'Member Name (17 Members)'}</th>
+                            <th class="cell-border py-2.5 px-4 col-name">${isBn ? `সদস্যের নাম (${toBnNum(membersList.length)} জন)` : `Member Name (${membersList.length} Members)`}</th>
                             <th class="cell-border py-2.5 px-4 text-right w-44 col-total">${isBn ? `জমা (${mName} ${mYear})` : `Deposit (${mName} ${mYear})`}</th>
                         </tr>
                     </thead>
@@ -2145,19 +2215,36 @@
             const tbody = document.getElementById('memberPinTableBody');
             const titleEl = document.getElementById('memberPinTableTitle');
             const descEl = document.getElementById('memberPinTableDesc');
+            const addHeadingEl = document.getElementById('addNewMemberHeading');
+            const addNameInput = document.getElementById('newMemberNameInput');
+            const addWaInput = document.getElementById('newMemberWaInput');
+            const addPinInput = document.getElementById('newMemberPinInput');
+            const addBtnEl = document.getElementById('btnAddNewMember');
             if (!tbody) return;
 
             const isBn = currentLang === 'bn';
+            const nextId = membersList.length > 0 ? Math.max(...membersList.map(m => m.id)) + 1 : 1;
+
             if (titleEl) {
                 titleEl.innerHTML = isBn
                     ? `<span>👥</span> সদস্যদের নাম, হোয়াটসঅ্যাপ ও পিন (PIN) সম্পাদনা`
-                    : `<span>👥</span> Edit Member Names, WhatsApp & PIN`;
+                    : `<span>👥</span> Manage Members (Add, Edit & Remove)`;
             }
             if (descEl) {
                 descEl.textContent = isBn
-                    ? 'এখান থেকে যেকোনো সদস্যের সঠিক বাংলা নাম, হোয়াটসঅ্যাপ নম্বর এবং গোপন পিন পরিবর্তন করে সংরক্ষণ করতে পারবেন।'
-                    : 'Edit and save any member’s English name, WhatsApp number, and secret login PIN here.';
+                    ? 'এখান থেকে নতুন সদস্য যোগ করতে, বাদ দিতে অথবা যেকোনো সদস্যের নাম, হোয়াটসঅ্যাপ নম্বর ও পিন পরিবর্তন করে সংরক্ষণ করতে পারবেন।'
+                    : 'Add new members, remove members, or edit and save any member’s name, WhatsApp number, and PIN here.';
             }
+            if (addHeadingEl) {
+                addHeadingEl.innerHTML = isBn ? `<span>➕</span> নতুন সদস্য যোগ করুন` : `<span>➕</span> Add New Member`;
+            }
+            if (addNameInput) addNameInput.placeholder = isBn ? 'নতুন সদস্যের নাম লিখুন' : 'Enter new member name';
+            if (addWaInput) addWaInput.placeholder = isBn ? 'হোয়াটসঅ্যাপ (017XXXXXXXX)' : 'WhatsApp (e.g., 88017XXXXXXXX)';
+            if (addPinInput) {
+                addPinInput.placeholder = isBn ? `পিন (যেমন: ${1100 + nextId})` : `PIN (e.g., ${1100 + nextId})`;
+            }
+            if (addBtnEl) addBtnEl.textContent = isBn ? '➕ যোগ করুন' : '➕ Add';
+
             if (thead) {
                 thead.innerHTML = `
                     <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
@@ -2165,7 +2252,7 @@
                         <th class="p-2.5 font-bold">${isBn ? 'সদস্যের নাম (বাংলা)' : 'Member Name (English)'}</th>
                         <th class="p-2.5 font-bold w-36">${isBn ? 'হোয়াটসঅ্যাপ নম্বর' : 'WhatsApp No.'}</th>
                         <th class="p-2.5 font-bold w-24">${isBn ? 'পিন (PIN)' : 'PIN'}</th>
-                        <th class="p-2.5 font-bold text-right w-24">${isBn ? 'অ্যাকশন' : 'Action'}</th>
+                        <th class="p-2.5 font-bold text-right w-40">${isBn ? 'অ্যাকশন' : 'Action'}</th>
                     </tr>
                 `;
             }
@@ -2186,12 +2273,185 @@
                             class="w-20 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono font-bold text-slate-800 text-xs sm:text-sm focus:ring-2 focus:ring-[#135d66] focus:outline-none">
                     </td>
                     <td class="p-2 text-right">
-                        <button type="button" onclick="updateMemberDetailsByAdmin(${m.id})" class="bg-[#135d66] hover:bg-[#0e4950] text-white px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap">
-                            ${isBn ? 'সংরক্ষণ' : 'Save'}
-                        </button>
+                        <div class="inline-flex items-center justify-end gap-1.5">
+                            <button type="button" onclick="updateMemberDetailsByAdmin(${m.id})" class="bg-[#135d66] hover:bg-[#0e4950] text-white px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap">
+                                ${isBn ? 'সংরক্ষণ' : 'Save'}
+                            </button>
+                            <button type="button" onclick="deleteMemberByAdmin(${m.id})" class="bg-red-100 hover:bg-red-200 text-red-700 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap">
+                                ${isBn ? 'বাদ দিন' : 'Remove'}
+                            </button>
+                        </div>
                     </td>
                 </tr>
             `).join('');
+        }
+
+        function addNewMemberByAdmin(e) {
+            e.preventDefault();
+            const isBn = currentLang === 'bn';
+            if (!currentSession || currentSession.role !== 'admin') {
+                showToast(isBn ? 'শুধুমাত্র এডমিন ১ নতুন সদস্য যোগ করতে পারবেন!' : 'Only Admin 1 can add new members!', '⚠️');
+                return;
+            }
+
+            const nameVal = document.getElementById('newMemberNameInput').value.trim();
+            const waVal = document.getElementById('newMemberWaInput').value.trim();
+            const pinVal = document.getElementById('newMemberPinInput').value.trim();
+
+            if (!nameVal) {
+                showToast(isBn ? 'নতুন সদস্যের নাম লিখুন!' : 'Please enter the new member name!', '⚠️');
+                return;
+            }
+            if (!pinVal || pinVal.length < 4) {
+                showToast(isBn ? 'পিন নম্বর কমপক্ষে ৪ সংখ্যার হতে হবে!' : 'PIN must be at least 4 digits!', '⚠️');
+                return;
+            }
+
+            openAdminPinConfirmModal({
+                type: 'add',
+                nameVal,
+                waVal,
+                pinVal
+            });
+        }
+
+        function deleteMemberByAdmin(memberId) {
+            const isBn = currentLang === 'bn';
+            if (!currentSession || currentSession.role !== 'admin') {
+                showToast(isBn ? 'শুধুমাত্র এডমিন ১ সদস্য বাদ দিতে পারবেন!' : 'Only Admin 1 can remove members!', '⚠️');
+                return;
+            }
+            if (membersList.length <= 1) {
+                showToast(isBn ? 'তালিকায় কমপক্ষে ১ জন সদস্য থাকতে হবে!' : 'At least 1 member must remain!', '⚠️');
+                return;
+            }
+
+            const target = membersList.find(m => m.id === memberId);
+            if (!target) return;
+
+            openAdminPinConfirmModal({
+                type: 'delete',
+                memberId,
+                targetName: isBn ? target.nameBn : target.nameEn
+            });
+        }
+
+        let pendingAdminMemberAction = null;
+
+        function openAdminPinConfirmModal(actionPayload) {
+            pendingAdminMemberAction = actionPayload;
+            const isBn = currentLang === 'bn';
+            const modal = document.getElementById('adminPinConfirmModal');
+            const header = document.getElementById('pinConfirmHeader');
+            const title = document.getElementById('pinConfirmTitle');
+            const msg = document.getElementById('pinConfirmMessage');
+            const lbl = document.getElementById('lblPinConfirmInput');
+            const input = document.getElementById('adminPinConfirmInput');
+            const err = document.getElementById('pinConfirmError');
+            const submitBtn = document.getElementById('btnPinConfirmSubmit');
+            const cancelBtn = document.getElementById('btnPinConfirmCancel');
+
+            err.classList.add('hidden');
+            input.value = '';
+            input.placeholder = isBn ? 'এডমিন ১ পিন লিখুন' : 'Enter Admin 1 PIN';
+            lbl.textContent = isBn ? 'এডমিন ১-এর গোপন পিন দিন *' : 'Enter Admin 1 Secret PIN *';
+            cancelBtn.textContent = isBn ? 'বাতিল' : 'Cancel';
+
+            if (actionPayload.type === 'add') {
+                header.className = 'bg-emerald-700 text-white px-5 py-3.5 flex justify-between items-center';
+                title.innerHTML = isBn ? '<span>➕</span> নতুন সদস্য যোগ নিশ্চিতকরণ' : '<span>➕</span> Confirm Add Member';
+                msg.textContent = isBn
+                    ? `আপনি "${actionPayload.nameVal}"-কে নতুন সদস্য হিসেবে যোগ করতে যাচ্ছেন। নিশ্চিত করতে এডমিন ১-এর পিন দিন:`
+                    : `You are adding "${actionPayload.nameVal}" as a new member. Enter Admin 1 PIN to confirm:`;
+                submitBtn.className = 'flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition cursor-pointer';
+                submitBtn.textContent = isBn ? '✔️ যোগ নিশ্চিত করুন' : '✔️ Confirm Add';
+            } else {
+                header.className = 'bg-red-600 text-white px-5 py-3.5 flex justify-between items-center';
+                title.innerHTML = isBn ? '<span>⚠️</span> সদস্য বাদ দেওয়া নিশ্চিতকরণ' : '<span>⚠️</span> Confirm Remove Member';
+                msg.textContent = isBn
+                    ? `সতর্কতা: আপনি "${actionPayload.targetName}"-কে তালিকা থেকে বাদ দিতে যাচ্ছেন। নিশ্চিত করতে এডমিন ১-এর পিন দিন:`
+                    : `Warning: You are removing "${actionPayload.targetName}" from the list. Enter Admin 1 PIN to confirm:`;
+                submitBtn.className = 'flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition cursor-pointer';
+                submitBtn.textContent = isBn ? '🗑️ বাদ দেওয়া নিশ্চিত করুন' : '🗑️ Confirm Remove';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => input.focus(), 100);
+        }
+
+        function closeAdminPinConfirmModal() {
+            pendingAdminMemberAction = null;
+            const modal = document.getElementById('adminPinConfirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function submitAdminPinConfirmation(e) {
+            e.preventDefault();
+            const isBn = currentLang === 'bn';
+            const enteredPin = document.getElementById('adminPinConfirmInput').value.trim();
+            const err = document.getElementById('pinConfirmError');
+
+            if (enteredPin !== settings.adminPin) {
+                err.textContent = isBn ? '❌ ভুল এডমিন পিন! সঠিক পিন দিয়ে আবার চেষ্টা করুন।' : '❌ Incorrect Admin PIN! Please try again.';
+                err.classList.remove('hidden');
+                return;
+            }
+
+            if (!pendingAdminMemberAction) {
+                closeAdminPinConfirmModal();
+                return;
+            }
+
+            if (pendingAdminMemberAction.type === 'add') {
+                const { nameVal, waVal, pinVal } = pendingAdminMemberAction;
+                const nextId = membersList.length > 0 ? Math.max(...membersList.map(m => m.id)) + 1 : 1;
+                membersList.push({
+                    id: nextId,
+                    nameBn: nameVal,
+                    nameEn: nameVal,
+                    pin: pinVal,
+                    whatsapp: waVal
+                });
+
+                document.getElementById('newMemberNameInput').value = '';
+                document.getElementById('newMemberWaInput').value = '';
+                document.getElementById('newMemberPinInput').value = '';
+
+                saveState();
+                populateDropdowns();
+                populateLoginMemberDropdown();
+                renderMemberPinTable();
+                renderLedgerTable();
+                updateTotalFundCard();
+                closeAdminPinConfirmModal();
+                showToast(isBn ? `${nameVal}-কে নতুন সদস্য হিসেবে যোগ করা হয়েছে!` : `${nameVal} added as a new member!`, '✅');
+            } else if (pendingAdminMemberAction.type === 'delete') {
+                const { memberId, targetName } = pendingAdminMemberAction;
+                const remaining = membersList.filter(m => m.id !== memberId);
+                const idMap = {};
+                remaining.forEach((m, index) => {
+                    const newSerial = index + 1;
+                    idMap[m.id] = newSerial;
+                    m.id = newSerial;
+                });
+
+                membersList = remaining;
+                deposits = deposits
+                    .filter(d => d.memberId !== memberId)
+                    .map(d => ({ ...d, memberId: idMap[d.memberId] || d.memberId }));
+
+                saveState();
+                populateDropdowns();
+                populateLoginMemberDropdown();
+                renderMemberPinTable();
+                renderLedgerTable();
+                renderAdminPanel();
+                updateTotalFundCard();
+                closeAdminPinConfirmModal();
+                showToast(isBn ? `${targetName}-কে তালিকা থেকে বাদ দেওয়া হয়েছে!` : `${targetName} has been removed!`, '🗑️');
+            }
         }
 
         function updateMemberDetailsByAdmin(memberId) {
