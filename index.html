@@ -719,8 +719,9 @@
 
     <!-- ==================== REAL-TIME MULTI-DEVICE CLOUD SYNC & APP LOGIC ==================== -->
     <script>
-        // Shared Multi-Device Cloud Endpoint (Zero-Setup Cross-Device Sync across Mobile & PC)
-        const CLOUD_SYNC_API = "https://jsonblob.com/api/jsonBlob/019d96f9-4e1a-7605-971e-37cd49c367c6";
+        // Shared Multi-Device Cloud Endpoints (CORS-Enabled Cross-Device Sync across Mobile & PC)
+        const PRIMARY_CLOUD_API = "https://kvdb.io/A9xK7mP2qR8vL4nW6tY1zB/shopno_puron_live_v1";
+        const BACKUP_CLOUD_API = "https://jsonblob.com/api/jsonBlob/019d96f9-4e1a-7605-971e-37cd49c367c6";
 
         // 1. Default 17 Members Data (Bilingual: nameBn & nameEn)
         const DEFAULT_MEMBERS = [
@@ -1212,44 +1213,108 @@
             localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(payload));
         }
 
+        function isCustomModifiedState() {
+            if (settings.adminPin !== "1234" || settings.subAdminPin !== "5678") return true;
+            const hasCustomMember = membersList.some((m, idx) => {
+                const def = DEFAULT_MEMBERS[idx];
+                return !def || m.nameBn !== def.nameBn || m.nameEn !== def.nameEn || m.pin !== def.pin;
+            });
+            if (hasCustomMember) return true;
+            return deposits.some(d => !String(d.id).startsWith("INIT-"));
+        }
+
         // ==================== MULTI-DEVICE CLOUD SYNC ENGINE ====================
-        async function fetchCloudState(silent = false) {
-            if (isSavingToCloud) return false;
+        async function readFromCloudApis() {
+            // 1. Try Primary CORS-free KV Cloud
             try {
-                if (!silent) setCloudSyncStatus('syncing', 'সিঙ্ক হচ্ছে...', 'Syncing...');
-                const response = await fetch(`${CLOUD_SYNC_API}?t=${Date.now()}`, {
+                const r1 = await fetch(`${PRIMARY_CLOUD_API}?t=${Date.now()}`, {
+                    method: 'GET',
+                    cache: 'no-store'
+                });
+                if (r1.ok) {
+                    const txt = await r1.text();
+                    if (txt && txt.trim().startsWith('{')) {
+                        const data1 = JSON.parse(txt);
+                        if (data1 && data1.initialized) return data1;
+                    }
+                }
+            } catch (e) { /* try backup */ }
+
+            // 2. Fallback to JSONBlob Cloud
+            try {
+                const r2 = await fetch(`${BACKUP_CLOUD_API}?t=${Date.now()}`, {
                     method: 'GET',
                     headers: { 'Accept': 'application/json' },
                     cache: 'no-store'
                 });
+                if (r2.ok) {
+                    const data2 = await r2.json();
+                    if (data2 && data2.initialized) return data2;
+                }
+            } catch (e) { /* offline */ }
 
-                if (response.ok) {
-                    const cloudData = await response.json();
-                    if (cloudData && cloudData.initialized) {
-                        const cloudTime = Number(cloudData.updatedAt || 0);
-                        if (cloudTime > lastKnownUpdatedAt || lastKnownUpdatedAt === 0) {
-                            if (cloudData.settings) settings = { ...settings, ...cloudData.settings };
-                            if (Array.isArray(cloudData.membersList) && cloudData.membersList.length > 0) {
-                                membersList = normalizeMembersList(cloudData.membersList);
-                            }
-                            if (Array.isArray(cloudData.deposits)) {
-                                deposits = cloudData.deposits;
-                            }
-                            lastKnownUpdatedAt = cloudTime || Date.now();
-                            persistMasterLocal();
-                            updateTotalFundCard();
-                            populateLoginDropdown();
-                            if (currentUser) {
-                                populateFormDropdowns();
-                                refreshAllViews();
-                            }
+            return null;
+        }
+
+        async function writeToCloudApis(payloadBody) {
+            let anySuccess = false;
+            try {
+                const r1 = await fetch(PRIMARY_CLOUD_API, {
+                    method: 'POST',
+                    body: payloadBody
+                });
+                if (r1.ok) anySuccess = true;
+            } catch (e) { /* ignore */ }
+
+            try {
+                const r2 = await fetch(BACKUP_CLOUD_API, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: payloadBody
+                });
+                if (r2.ok) anySuccess = true;
+            } catch (e) { /* ignore */ }
+
+            return anySuccess;
+        }
+
+        async function fetchCloudState(silent = false) {
+            if (isSavingToCloud) return false;
+            try {
+                if (!silent) setCloudSyncStatus('syncing', 'সিঙ্ক হচ্ছে...', 'Syncing...');
+                const cloudData = await readFromCloudApis();
+
+                if (cloudData && cloudData.initialized) {
+                    const cloudTime = Number(cloudData.updatedAt || 0);
+                    if (cloudTime > lastKnownUpdatedAt || lastKnownUpdatedAt === 0) {
+                        if (cloudData.settings) settings = { ...settings, ...cloudData.settings };
+                        if (Array.isArray(cloudData.membersList) && cloudData.membersList.length > 0) {
+                            membersList = normalizeMembersList(cloudData.membersList);
                         }
-                        setCloudSyncStatus('online', 'লাইভ ক্লাউড সিঙ্ক', 'Live Cloud Sync');
-                        return true;
-                    } else {
+                        if (Array.isArray(cloudData.deposits)) {
+                            deposits = cloudData.deposits;
+                        }
+                        lastKnownUpdatedAt = cloudTime || Date.now();
+                        persistMasterLocal();
+                        updateTotalFundCard();
+                        populateLoginDropdown();
+                        if (currentUser) {
+                            populateFormDropdowns();
+                            refreshAllViews();
+                        }
+                    } else if (isCustomModifiedState() && lastKnownUpdatedAt > cloudTime) {
+                        // Local device has newer custom edits (like PIN 2580) -> push to cloud
                         await saveAllState();
-                        return true;
                     }
+                    setCloudSyncStatus('online', 'লাইভ ক্লাউড সিঙ্ক', 'Live Cloud Sync');
+                    return true;
+                } else {
+                    // Cloud empty -> seed cloud with current device's data (preserving PIN 2580 & edits)
+                    await saveAllState();
+                    return true;
                 }
             } catch (e) {
                 console.warn("Cloud fetch retry:", e);
@@ -1275,22 +1340,7 @@
 
             try {
                 setCloudSyncStatus('syncing', 'আপডেট হচ্ছে...', 'Updating...');
-                let savedOk = false;
-                for (let attempt = 0; attempt < 3; attempt++) {
-                    const res = await fetch(CLOUD_SYNC_API, {
-                        method: 'PUT',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json'
-                        },
-                        body: payloadBody
-                    });
-                    if (res.ok) {
-                        savedOk = true;
-                        break;
-                    }
-                    await new Promise(r => setTimeout(r, 400));
-                }
+                const savedOk = await writeToCloudApis(payloadBody);
                 setCloudSyncStatus('online', savedOk ? 'সব ডিভাইসে আপডেট সম্পন্ন' : 'লাইভ ক্লাউড সিঙ্ক', savedOk ? 'Updated Across All Devices' : 'Live Cloud Sync');
             } catch (e) {
                 console.warn("Cloud save retry:", e);
