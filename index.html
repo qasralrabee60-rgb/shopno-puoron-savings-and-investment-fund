@@ -733,7 +733,6 @@
         let db = null;
         let fundDataRef = null;
         let isFirebaseReady = false;
-        let hasLoadedFromCloud = false;
 
         try {
             const app = initializeApp(firebaseConfig);
@@ -775,7 +774,6 @@
                 const savedBn = (m.nameBn && String(m.nameBn).trim()) ? String(m.nameBn).trim() : "";
                 const savedEn = (m.nameEn && String(m.nameEn).trim()) ? String(m.nameEn).trim() : "";
 
-                // Always trust saved/edited names over defaults
                 const resolvedBn = savedBn || savedName || (def ? def.nameBn : "");
                 const resolvedEn = savedEn || savedName || (def ? def.nameEn : resolvedBn);
 
@@ -885,7 +883,6 @@
         let currentLang = localStorage.getItem("shopno_puron_lang") || "bn";
         let loginRoleTab = "member";
         let pendingPinConfirmCallback = null;
-        let hasUserEditedLocally = false;
 
         let settings = {
             adminWhatsapp: "8801700000000",
@@ -1247,7 +1244,6 @@
 
         // Save State Locally AND Push to Firebase Realtime Database
         async function saveAllState() {
-            hasUserEditedLocally = true;
             persistMasterLocal();
             updateTotalFundCard();
 
@@ -1276,7 +1272,6 @@
             }
             onValue(fundDataRef, (snapshot) => {
                 const cloudData = snapshot.val();
-                hasLoadedFromCloud = true;
                 if (cloudData) {
                     if (cloudData.settings) settings = { ...settings, ...cloudData.settings };
                     if (cloudData.membersList && Array.isArray(cloudData.membersList) && cloudData.membersList.length > 0) {
@@ -1296,7 +1291,6 @@
                     }
                     setCloudSyncStatus('online', 'লাইভ সিঙ্ক যুক্ত', 'Live Sync Connected');
                 } else {
-                    // Only initialize cloud if database is genuinely empty
                     saveAllState();
                     setCloudSyncStatus('online', 'লাইভ সিঙ্ক চালু', 'Live Sync Active');
                 }
@@ -2132,7 +2126,8 @@
             });
         }
 
-        async function saveMemberRow(memberId) {
+        // Save Edited Member Row (Requires Admin 1 PIN Confirmation to prevent accidental edits)
+        function saveMemberRow(memberId) {
             if (!currentUser || currentUser.role !== 'admin1') return;
             const isBn = currentLang === 'bn';
             const rawBn = document.getElementById(`mNameBn-${memberId}`).value.trim();
@@ -2147,23 +2142,29 @@
 
             const newNameBn = rawBn || rawEn;
             const newNameEn = rawEn || rawBn;
+            const displayTarget = isBn ? newNameBn : newNameEn;
+            const confirmDesc = isBn
+                ? `সদস্য "${displayTarget}"-এর তথ্য পরিবর্তন নিশ্চিত করতে এডমিন ১ পিন দিন:`
+                : `Enter Admin 1 PIN to confirm changes for "${displayTarget}":`;
 
-            const idx = membersList.findIndex(m => m.id === memberId);
-            if (idx !== -1) {
-                membersList[idx].nameBn = newNameBn;
-                membersList[idx].nameEn = newNameEn;
-                membersList[idx].name = newNameEn;
-                membersList[idx].whatsapp = newWa;
-                membersList[idx].pin = newPin;
-                deposits.forEach(d => {
-                    if (d.memberId === memberId) d.memberName = newNameEn;
-                });
-                await saveAllState();
-                populateLoginDropdown();
-                populateFormDropdowns();
-                refreshAllViews();
-                showToast(isBn ? 'তথ্য সংরক্ষণ করা হয়েছে!' : 'Member details saved!', '✅');
-            }
+            requestAdmin1PinConfirm(confirmDesc, async () => {
+                const idx = membersList.findIndex(m => m.id === memberId);
+                if (idx !== -1) {
+                    membersList[idx].nameBn = newNameBn;
+                    membersList[idx].nameEn = newNameEn;
+                    membersList[idx].name = newNameEn;
+                    membersList[idx].whatsapp = newWa;
+                    membersList[idx].pin = newPin;
+                    deposits.forEach(d => {
+                        if (d.memberId === memberId) d.memberName = newNameEn;
+                    });
+                    await saveAllState();
+                    populateLoginDropdown();
+                    populateFormDropdowns();
+                    refreshAllViews();
+                    showToast(isBn ? 'সদস্যের তথ্য সফলভাবে সংরক্ষণ করা হয়েছে!' : 'Member details saved!', '✅');
+                }
+            });
         }
 
         // Approve Deposit & Trigger Automatic Digital Money Receipt + WhatsApp Notification
@@ -2284,24 +2285,52 @@
             showToast(isBn ? 'জমার আবেদনটি বাতিল করা হয়েছে।' : 'Deposit rejected.', '🗑️');
         }
 
-        async function deleteApprovedDeposit(depositId) {
+        // Delete Approved Deposit (Requires Admin 1 PIN Confirmation)
+        function deleteApprovedDeposit(depositId) {
             if (!currentUser || currentUser.role !== 'admin1') return;
             const isBn = currentLang === 'bn';
-            deposits = deposits.filter(d => d.id !== depositId);
-            await saveAllState();
-            refreshAllViews();
-            showToast(isBn ? 'এন্ট্রিটি মুছে ফেলা হয়েছে।' : 'Entry deleted.', '🗑️');
+            const targetDep = deposits.find(d => d.id === depositId);
+            if (!targetDep) return;
+
+            const mDisplayName = getMemberNameById(targetDep.memberId, targetDep.memberName);
+            const confirmDesc = isBn
+                ? `"${mDisplayName}"-এর অনুমোদিত জমা (${toBnNum(targetDep.amount)}/-) মুছে ফেলতে এডমিন ১ পিন দিন:`
+                : `Enter Admin 1 PIN to delete approved deposit (${targetDep.amount}/-) of "${mDisplayName}":`;
+
+            requestAdmin1PinConfirm(confirmDesc, async () => {
+                deposits = deposits.filter(d => d.id !== depositId);
+                await saveAllState();
+                refreshAllViews();
+                showToast(isBn ? 'এন্ট্রিটি মুছে ফেলা হয়েছে।' : 'Entry deleted.', '🗑️');
+            });
         }
 
-        document.getElementById('adminSettingsForm').addEventListener('submit', async function(e) {
+        // Save Admin Settings (Requires Current Admin 1 PIN Confirmation)
+        document.getElementById('adminSettingsForm').addEventListener('submit', function(e) {
             e.preventDefault();
             if (!currentUser || currentUser.role !== 'admin1') return;
             const isBn = currentLang === 'bn';
-            settings.adminWhatsapp = document.getElementById('setAdminWhatsapp').value.trim();
-            settings.adminPin = document.getElementById('setAdminPin').value.trim() || "1234";
-            settings.subAdminPin = document.getElementById('setSubAdminPin').value.trim() || "5678";
-            await saveAllState();
-            showToast(isBn ? 'সেটিংস সংরক্ষণ করা হয়েছে!' : 'Settings saved!', '💾');
+
+            const nextWa = document.getElementById('setAdminWhatsapp').value.trim();
+            const nextAdminPin = document.getElementById('setAdminPin').value.trim();
+            const nextSubAdminPin = document.getElementById('setSubAdminPin').value.trim();
+
+            if (!nextAdminPin || !nextSubAdminPin) {
+                showToast(isBn ? 'পিন নম্বর খালি রাখা যাবে না!' : 'PIN cannot be empty!', '⚠️');
+                return;
+            }
+
+            const confirmDesc = isBn
+                ? 'এডমিন সেটিংস ও পিন পরিবর্তন নিশ্চিত করতে বর্তমান এডমিন ১ পিন দিন:'
+                : 'Enter current Admin 1 PIN to confirm settings & PIN changes:';
+
+            requestAdmin1PinConfirm(confirmDesc, async () => {
+                settings.adminWhatsapp = nextWa;
+                settings.adminPin = nextAdminPin;
+                settings.subAdminPin = nextSubAdminPin;
+                await saveAllState();
+                showToast(isBn ? 'সেটিংস ও পিন সফলভাবে সংরক্ষণ করা হয়েছে!' : 'Settings & PIN saved!', '💾');
+            });
         });
 
         // WhatsApp Modal Controls
