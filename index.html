@@ -224,10 +224,10 @@
                             <span class="bg-white/20 text-white text-xs font-semibold px-2.5 py-0.5 rounded-full backdrop-blur-sm">
                                 <span id="hdrEstBadge">স্থাপিত: জুন ২০২৬ ইং</span>
                             </span>
-                            <span class="inline-flex items-center gap-1.5 bg-black/25 text-white text-[11px] font-medium px-2.5 py-0.5 rounded-full border border-white/15">
+                            <button type="button" onclick="manualCloudRefresh()" title="সিঙ্ক রিফ্রেশ করুন" class="inline-flex items-center gap-1.5 bg-black/25 hover:bg-black/40 text-white text-[11px] font-medium px-2.5 py-0.5 rounded-full border border-white/15 cursor-pointer transition">
                                 <span id="fbStatusDotHeader" class="w-2 h-2 rounded-full bg-emerald-400"></span>
                                 <span id="fbStatusTextHeader">লাইভ ক্লাউড সিঙ্ক</span>
-                            </span>
+                            </button>
                         </div>
                         <h1 id="hdrOrgTitle" class="text-xl sm:text-2xl font-bold tracking-tight mt-1">
                             স্বপ্ন পূরণ সঞ্চয় ও বিনিয়োগ তহবিল
@@ -717,34 +717,10 @@
         </footer>
     </div>
 
-    <!-- ==================== FIREBASE REALTIME SYNC & APPLICATION LOGIC ==================== -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-        // Firebase Configuration
-        const firebaseConfig = {
-            apiKey: "AIzaSyDemoKeyForShopnoPuronFund2026",
-            authDomain: "shopno-puron-fund.firebaseapp.com",
-            databaseURL: "https://shopno-puron-fund-default-rtdb.asia-southeast1.firebasedatabase.app",
-            projectId: "shopno-puron-fund",
-            storageBucket: "shopno-puron-fund.appspot.com",
-            messagingSenderId: "102938475612",
-            appId: "1:102938475612:web:abcdef1234567890"
-        };
-
-        let db = null;
-        let fundDataRef = null;
-        let isFirebaseReady = false;
-
-        try {
-            const app = initializeApp(firebaseConfig);
-            db = getDatabase(app);
-            fundDataRef = ref(db, 'shopno_puron_fund_v1');
-            isFirebaseReady = true;
-        } catch (err) {
-            console.warn("Firebase init fallback:", err);
-        }
+    <!-- ==================== REAL-TIME MULTI-DEVICE CLOUD SYNC & APP LOGIC ==================== -->
+    <script>
+        // Shared Multi-Device Cloud Endpoint (Zero-Setup Cross-Device Sync across Mobile & PC)
+        const CLOUD_SYNC_API = "https://jsonblob.com/api/jsonBlob/019d96f9-4e1a-7605-971e-37cd49c367c6";
 
         // 1. Default 17 Members Data (Bilingual: nameBn & nameEn)
         const DEFAULT_MEMBERS = [
@@ -784,7 +760,8 @@
                     ...m,
                     nameBn: resolvedBn,
                     nameEn: resolvedEn,
-                    name: resolvedEn
+                    name: resolvedEn,
+                    pin: String(m.pin || (def ? def.pin : "1100"))
                 };
             });
         }
@@ -885,6 +862,8 @@
         let currentLang = localStorage.getItem("shopno_puron_lang") || "bn";
         let loginRoleTab = "member";
         let pendingPinConfirmCallback = null;
+        let lastKnownUpdatedAt = 0;
+        let isSavingToCloud = false;
 
         let settings = {
             adminWhatsapp: "8801700000000",
@@ -923,12 +902,10 @@
             const dot = document.getElementById('fbStatusDotHeader');
             const text = document.getElementById('fbStatusTextHeader');
             const displayText = currentLang === 'bn' ? textBn : textEn;
-            if (dot) {
-                dot.className = "w-2 h-2 rounded-full " + (state === 'online' ? "bg-emerald-400" : state === 'syncing' ? "bg-amber-400 animate-pulse" : "bg-rose-400");
-            }
-            if (text) {
-                text.textContent = displayText;
-            }
+
+            const dotClass = "w-2 h-2 rounded-full " + (state === 'online' ? "bg-emerald-400" : state === 'syncing' ? "bg-amber-400 animate-pulse" : "bg-rose-400");
+            if (dot) dot.className = dotClass;
+            if (text) text.textContent = displayText;
         }
 
         function updateTotalFundCard() {
@@ -1201,6 +1178,7 @@
                     if (Array.isArray(master.deposits)) {
                         deposits = master.deposits;
                     }
+                    if (master.updatedAt) lastKnownUpdatedAt = master.updatedAt;
                     loadedFromMaster = true;
                 } catch (e) {
                     console.warn("Master parse fallback:", e);
@@ -1229,64 +1207,112 @@
                 settings: settings,
                 membersList: membersList,
                 deposits: deposits,
-                updatedAt: Date.now()
+                updatedAt: lastKnownUpdatedAt || Date.now()
             };
             localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(payload));
         }
 
+        // ==================== MULTI-DEVICE CLOUD SYNC ENGINE ====================
+        async function fetchCloudState(silent = false) {
+            if (isSavingToCloud) return false;
+            try {
+                if (!silent) setCloudSyncStatus('syncing', 'সিঙ্ক হচ্ছে...', 'Syncing...');
+                const response = await fetch(`${CLOUD_SYNC_API}?t=${Date.now()}`, {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' },
+                    cache: 'no-store'
+                });
+
+                if (response.ok) {
+                    const cloudData = await response.json();
+                    if (cloudData && cloudData.initialized) {
+                        const cloudTime = Number(cloudData.updatedAt || 0);
+                        if (cloudTime >= lastKnownUpdatedAt || lastKnownUpdatedAt === 0) {
+                            if (cloudData.settings) settings = { ...settings, ...cloudData.settings };
+                            if (Array.isArray(cloudData.membersList) && cloudData.membersList.length > 0) {
+                                membersList = normalizeMembersList(cloudData.membersList);
+                            }
+                            if (Array.isArray(cloudData.deposits)) {
+                                deposits = cloudData.deposits;
+                            }
+                            lastKnownUpdatedAt = cloudTime || Date.now();
+                            persistMasterLocal();
+                            updateTotalFundCard();
+                            populateLoginDropdown();
+                            if (currentUser) {
+                                populateFormDropdowns();
+                                refreshAllViews();
+                            }
+                        }
+                        setCloudSyncStatus('online', 'লাইভ ক্লাউড সিঙ্ক', 'Live Cloud Synced');
+                        return true;
+                    } else {
+                        await saveAllState();
+                        return true;
+                    }
+                }
+            } catch (e) {
+                console.warn("Cloud fetch fallback:", e);
+            }
+            setCloudSyncStatus('offline', 'লোকাল সংরক্ষিত', 'Saved Locally');
+            return false;
+        }
+
         async function saveAllState() {
+            const nowTs = Date.now();
+            lastKnownUpdatedAt = nowTs;
             persistMasterLocal();
             updateTotalFundCard();
 
-            if (isFirebaseReady && fundDataRef) {
-                try {
-                    setCloudSyncStatus('syncing', 'সংরক্ষণ হচ্ছে...', 'Saving...');
-                    await set(fundDataRef, {
+            isSavingToCloud = true;
+            try {
+                setCloudSyncStatus('syncing', 'ক্লাউডে সংরক্ষণ হচ্ছে...', 'Saving to Cloud...');
+                const res = await fetch(CLOUD_SYNC_API, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        initialized: true,
                         settings: settings,
                         membersList: membersList,
                         deposits: deposits,
-                        updatedAt: Date.now()
-                    });
-                    setCloudSyncStatus('online', 'লাইভ সিঙ্ক সম্পন্ন', 'Live Synced');
-                } catch (e) {
-                    console.warn("Cloud write error:", e);
+                        updatedAt: nowTs
+                    })
+                });
+                if (res.ok) {
+                    setCloudSyncStatus('online', 'সব ডিভাইসে সিঙ্ক সম্পন্ন', 'Synced Across Devices');
+                } else {
                     setCloudSyncStatus('offline', 'লোকাল সংরক্ষিত', 'Saved Locally');
                 }
+            } catch (e) {
+                console.warn("Cloud save error:", e);
+                setCloudSyncStatus('offline', 'লোকাল সংরক্ষিত', 'Saved Locally');
+            } finally {
+                isSavingToCloud = false;
             }
         }
 
-        function initFirebaseSync() {
-            if (!isFirebaseReady || !fundDataRef) {
-                setCloudSyncStatus('offline', 'লোকাল মোড', 'Local Mode');
-                return;
+        async function manualCloudRefresh() {
+            const isBn = currentLang === 'bn';
+            const ok = await fetchCloudState(false);
+            if (ok) {
+                showToast(isBn ? 'সব ডিভাইসের সর্বশেষ তথ্য আপডেট হয়েছে!' : 'Latest cloud data synced!', '🔄');
+            } else {
+                showToast(isBn ? 'ইন্টারনেট সংযোগ যাচাই করুন।' : 'Check internet connection.', '⚠️');
             }
-            onValue(fundDataRef, (snapshot) => {
-                const cloudData = snapshot.val();
-                if (cloudData) {
-                    if (cloudData.settings) settings = { ...settings, ...cloudData.settings };
-                    if (cloudData.membersList && Array.isArray(cloudData.membersList) && cloudData.membersList.length > 0) {
-                        membersList = normalizeMembersList(cloudData.membersList);
-                    }
-                    if (Array.isArray(cloudData.deposits)) {
-                        deposits = cloudData.deposits;
-                    }
+        }
 
-                    persistMasterLocal();
-                    updateTotalFundCard();
-
-                    populateLoginDropdown();
-                    if (currentUser) {
-                        populateFormDropdowns();
-                        refreshAllViews();
-                    }
-                    setCloudSyncStatus('online', 'লাইভ সিঙ্ক যুক্ত', 'Live Sync Connected');
-                } else {
-                    saveAllState();
-                    setCloudSyncStatus('online', 'লাইভ সিঙ্ক চালু', 'Live Sync Active');
+        function initCloudSyncLoop() {
+            fetchCloudState(false);
+            setInterval(() => {
+                fetchCloudState(true);
+            }, 8000);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    fetchCloudState(true);
                 }
-            }, (error) => {
-                console.warn("Firebase read error:", error);
-                setCloudSyncStatus('offline', 'লোকাল ব্যাকআপ মোড', 'Local Backup Mode');
             });
         }
 
@@ -1365,21 +1391,33 @@
             }
         }
 
-        document.getElementById('loginForm').addEventListener('submit', function(e) {
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
             e.preventDefault();
+            const isBn = currentLang === 'bn';
             const selected = document.getElementById('loginUserSelect').value;
             const pin = document.getElementById('loginPinInput').value.trim();
             const errEl = document.getElementById('loginErrorMsg');
+            const submitBtn = document.getElementById('btnLoginSubmit');
+            const submitText = document.getElementById('btnLoginSubmitText');
+
+            const origText = submitText.textContent;
+            submitBtn.disabled = true;
+            submitText.textContent = isBn ? 'যাচাই হচ্ছে...' : 'Verifying...';
+
+            await fetchCloudState(true);
+
+            submitBtn.disabled = false;
+            submitText.textContent = origText;
 
             if (selected === 'admin1') {
-                if (pin === settings.adminPin) {
+                if (pin === String(settings.adminPin)) {
                     currentUser = { role: 'admin1', name: 'Admin 1', memberId: null };
                     enterApp();
                 } else {
                     errEl.classList.remove('hidden');
                 }
             } else if (selected === 'admin2') {
-                if (pin === settings.subAdminPin) {
+                if (pin === String(settings.subAdminPin)) {
                     currentUser = { role: 'admin2', name: 'Admin 2', memberId: null };
                     enterApp();
                 } else {
@@ -1388,7 +1426,7 @@
             } else if (selected.startsWith('member-')) {
                 const mId = parseInt(selected.replace('member-', ''));
                 const member = membersList.find(m => m.id === mId);
-                if (member && pin === member.pin) {
+                if (member && pin === String(member.pin)) {
                     currentUser = { role: 'member', name: member.nameEn, memberId: member.id };
                     enterApp();
                 } else {
@@ -1820,7 +1858,6 @@
             `;
         }
 
-        // Render Admin Panel (Pending + Full Searchable Approved List so Admin 1 can delete ANY erroneous entry)
         function renderAdminPanel() {
             const isBn = currentLang === 'bn';
             const pendingList = deposits.filter(d => d.status === 'pending');
@@ -2016,7 +2053,7 @@
             const enteredPin = document.getElementById('adminPinConfirmInput').value.trim();
             const errEl = document.getElementById('pinConfirmError');
 
-            if (enteredPin !== settings.adminPin) {
+            if (enteredPin !== String(settings.adminPin)) {
                 errEl.classList.remove('hidden');
                 return;
             }
@@ -2152,7 +2189,7 @@
                     populateLoginDropdown();
                     populateFormDropdowns();
                     refreshAllViews();
-                    showToast(isBn ? 'সদস্যের তথ্য সফলভাবে সংরক্ষণ করা হয়েছে!' : 'Member details saved!', '✅');
+                    showToast(isBn ? 'সদস্যের তথ্য সব ডিভাইসে সংরক্ষণ করা হয়েছে!' : 'Member details synced to all devices!', '✅');
                 }
             });
         }
@@ -2316,7 +2353,7 @@
                 settings.adminPin = nextAdminPin;
                 settings.subAdminPin = nextSubAdminPin;
                 await saveAllState();
-                showToast(isBn ? 'সেটিংস ও পিন সফলভাবে সংরক্ষণ করা হয়েছে!' : 'Settings & PIN saved!', '💾');
+                showToast(isBn ? 'সেটিংস ও পিন সব ডিভাইসে সংরক্ষণ করা হয়েছে!' : 'Settings & PIN synced to all devices!', '💾');
             });
         });
 
@@ -2342,7 +2379,6 @@
             document.getElementById('whatsappModal').classList.add('hidden');
         }
 
-        // Direct PDF Download (Cloned at top-left 0,0 to guarantee zero left-side clipping and full A4 Landscape fit)
         function downloadPDF() {
             const isBn = currentLang === 'bn';
             const selectedYear = document.getElementById('yearFilter').value;
@@ -2453,35 +2489,9 @@
             if (currentUser && currentUser.role !== 'member') renderAdminPanel();
         }
 
-        window.setLanguage = setLanguage;
-        window.toggleLanguage = toggleLanguage;
-        window.switchLoginRoleTab = switchLoginRoleTab;
-        window.switchTab = switchTab;
-        window.logoutUser = logoutUser;
-        window.updateMemberLockedMonth = updateMemberLockedMonth;
-        window.updateAllocationPreview = updateAllocationPreview;
-        window.approveDeposit = approveDeposit;
-        window.rejectDeposit = rejectDeposit;
-        window.deleteApprovedDeposit = deleteApprovedDeposit;
-        window.resendReceiptWa = resendReceiptWa;
-        window.openReceiptModal = openReceiptModal;
-        window.closeReceiptModal = closeReceiptModal;
-        window.printSingleReceipt = printSingleReceipt;
-        window.saveMemberRow = saveMemberRow;
-        window.addNewMember = addNewMember;
-        window.deleteMemberRow = deleteMemberRow;
-        window.closeAdminPinConfirmModal = closeAdminPinConfirmModal;
-        window.closeWaModal = closeWaModal;
-        window.downloadPDF = downloadPDF;
-        window.downloadExcel = downloadExcel;
-        window.renderLedgerTable = renderLedgerTable;
-        window.renderAdminPanel = renderAdminPanel;
-        window.exportBackupJson = exportBackupJson;
-        window.importBackupJson = importBackupJson;
-
         loadLocalState();
         applyLanguage();
-        initFirebaseSync();
+        initCloudSyncLoop();
     </script>
 </body>
 </html>
