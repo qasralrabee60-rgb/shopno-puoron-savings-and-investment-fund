@@ -1040,6 +1040,7 @@
         function populateLoginDropdown() {
             const select = document.getElementById('loginUserSelect');
             if (!select) return;
+            const prevSelected = select.value;
             const isBn = currentLang === 'bn';
 
             if (loginRoleTab === 'admin') {
@@ -1052,6 +1053,10 @@
                     const sl = isBn ? toBnNum(String(m.id).padStart(2, '0')) : String(m.id).padStart(2, '0');
                     return `<option value="member-${m.id}">${sl}. ${escapeHtml(getMemberDisplayName(m))}</option>`;
                 }).join('');
+            }
+
+            if (prevSelected && Array.from(select.options).some(opt => opt.value === prevSelected)) {
+                select.value = prevSelected;
             }
         }
 
@@ -1398,10 +1403,19 @@
                     persistMasterLocal();
                     updateTotalFundCard();
                     updateLoginScreenMode();
-                    populateLoginDropdown();
+
+                    const activeEl = document.activeElement;
+                    const isInteractingWithLogin = activeEl && activeEl.closest('#loginScreen');
+                    if (!isInteractingWithLogin) {
+                        populateLoginDropdown();
+                    }
+
                     if (currentUser) {
                         populateFormDropdowns();
-                        refreshAllViews();
+                        const isTypingInAdmin = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA') && activeEl.closest('#view-admin');
+                        if (!isTypingInAdmin) {
+                            refreshAllViews();
+                        }
                     }
                     setCloudSyncStatus('online', 'লাইভ ক্লাউড সিঙ্ক', 'Live Cloud Sync');
                     return true;
@@ -2191,10 +2205,10 @@
                 thead.innerHTML = `
                     <tr>
                         <th class="border border-slate-200 py-2 px-2 text-center w-12">${isBn ? 'ক্রঃ' : 'SL'}</th>
-                        <th class="border border-slate-200 py-2 px-3 text-left min-w-[160px]">${isBn ? 'নাম (বাংলা)' : 'Name (Bangla)'}</th>
-                        <th class="border border-slate-200 py-2 px-3 text-left min-w-[160px]">${isBn ? 'নাম (ইংরেজি)' : 'Name (English)'}</th>
-                        <th class="border border-slate-200 py-2 px-3 text-left min-w-[130px]">${isBn ? 'হোয়াটসঅ্যাপ' : 'WhatsApp'}</th>
-                        <th class="border border-slate-200 py-2 px-2 text-center w-28">${isBn ? 'পিন (PIN)' : 'PIN'}</th>
+                        <th class="border border-slate-200 py-2 px-3 text-left min-w-[150px]">${isBn ? 'নাম (বাংলা)' : 'Name (Bangla)'}</th>
+                        <th class="border border-slate-200 py-2 px-3 text-left min-w-[150px]">${isBn ? 'নাম (ইংরেজি)' : 'Name (English)'}</th>
+                        <th class="border border-slate-200 py-2 px-2 text-left w-28 min-w-[105px]">${isBn ? 'হোয়াটসঅ্যাপ' : 'WhatsApp'}</th>
+                        <th class="border border-slate-200 py-2 px-2 text-center w-40 min-w-[140px]">${isBn ? 'পিন (PIN)' : 'PIN'}</th>
                         <th class="border border-slate-200 py-2 px-2 text-center w-36">${isBn ? 'অ্যাকশন' : 'Action'}</th>
                     </tr>
                 `;
@@ -2209,11 +2223,11 @@
                     <td class="border border-slate-200 py-1.5 px-2">
                         <input type="text" id="mNameEn-${m.id}" value="${escapeHtml(m.nameEn || m.name || '')}" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg font-semibold text-slate-800">
                     </td>
-                    <td class="border border-slate-200 py-1.5 px-2">
-                        <input type="tel" id="mWa-${m.id}" value="${escapeHtml(m.whatsapp)}" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg font-mono text-slate-700">
+                    <td class="border border-slate-200 py-1.5 px-1.5">
+                        <input type="tel" id="mWa-${m.id}" value="${escapeHtml(m.whatsapp)}" class="w-full px-2 py-1.5 bg-slate-50 border border-slate-300 rounded-lg font-mono text-xs text-slate-700">
                     </td>
                     <td class="border border-slate-200 py-1.5 px-2">
-                        <input type="text" id="mPin-${m.id}" value="${escapeHtml(m.pin || '')}" placeholder="${isBn ? 'পিন দিন' : 'Set PIN'}" maxlength="8" class="w-full px-2.5 py-1.5 bg-amber-50 border border-amber-300 rounded-lg font-mono font-bold text-center text-slate-800 placeholder:font-normal placeholder:text-slate-400">
+                        <input type="text" id="mPin-${m.id}" value="${escapeHtml(m.pin || '')}" placeholder="${isBn ? 'পিন দিন' : 'Set PIN'}" maxlength="8" class="w-full px-3 py-1.5 bg-amber-50 border border-amber-300 rounded-lg font-mono font-bold text-center text-slate-800 placeholder:font-normal placeholder:text-slate-400">
                     </td>
                     <td class="border border-slate-200 py-1.5 px-2 text-center">
                         <div class="flex items-center justify-center gap-1.5">
