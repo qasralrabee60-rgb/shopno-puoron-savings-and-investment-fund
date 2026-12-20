@@ -1365,12 +1365,12 @@
                 });
                 if (!res.ok) {
                     console.warn("Firebase PUT failed:", res.status, res.statusText);
-                    return false;
+                    return { ok: false, status: res.status };
                 }
-                return true;
+                return { ok: true };
             } catch (e) {
                 console.warn("Cloud write error:", e);
-                return false;
+                return { ok: false, message: e.message };
             }
         }
 
@@ -1381,14 +1381,15 @@
                 const cloudData = await readFromCloudApis();
 
                 if (cloudData && cloudData.__error) {
-                    setCloudSyncStatus('syncing', 'ক্লাউড সংযোগ বিচ্ছিন্ন', 'Cloud Offline');
+                    const errDetail = cloudData.status ? ` (HTTP ${cloudData.status})` : '';
+                    setCloudSyncStatus('syncing', `ক্লাউড সংযোগ বিচ্ছিন্ন${errDetail}`, `Cloud Offline${errDetail}`);
                     return false;
                 }
 
                 if (cloudData && cloudData.initialized) {
                     const cloudTime = Number(cloudData.updatedAt || 0);
-                    // Always accept cloud data if it is newer or we haven't synced yet in this session
-                    if (cloudTime >= lastKnownUpdatedAt || lastKnownUpdatedAt === 0) {
+                    // Always accept cloud data if it is newer or different from initial state
+                    if (cloudTime > lastKnownUpdatedAt || lastKnownUpdatedAt === 0 || !silent) {
                         if (cloudData.settings) {
                             settings = {
                                 ...settings,
@@ -1416,7 +1417,7 @@
                     setCloudSyncStatus('online', 'লাইভ ক্লাউড সিঙ্ক', 'Live Cloud Sync');
                     return true;
                 } else {
-                    // Only initialize cloud if it is completely empty
+                    // Cloud is empty — push local state to initialize Firebase immediately
                     if (isCustomModifiedState()) {
                         await saveAllState();
                     }
@@ -1447,12 +1448,13 @@
 
             try {
                 setCloudSyncStatus('syncing', 'আপডেট হচ্ছে...', 'Updating...');
-                const savedOk = await writeToCloudApis(payloadBody);
-                if (savedOk) {
+                const result = await writeToCloudApis(payloadBody);
+                if (result.ok) {
                     setCloudSyncStatus('online', 'সব ডিভাইসে আপডেট সম্পন্ন', 'Updated Across All Devices');
                 } else {
-                    setCloudSyncStatus('syncing', 'সার্ভারে সেভ হয়নি!', 'Cloud Save Failed!');
-                    showToast(currentLang === 'bn' ? 'সার্ভারে সেভ হয়নি! Firebase Rules বা ইন্টারনেট চেক করুন।' : 'Cloud save failed! Check Firebase Rules or internet.', '⚠️');
+                    const errCode = result.status ? ` (${result.status})` : '';
+                    setCloudSyncStatus('syncing', `সার্ভারে সেভ হয়নি!${errCode}`, `Cloud Save Failed!${errCode}`);
+                    showToast(currentLang === 'bn' ? `সার্ভারে সেভ হয়নি!${errCode} Firebase Rules বা ইন্টারনেট চেক করুন।` : `Cloud save failed!${errCode} Check Firebase Rules.`, '⚠️');
                 }
             } catch (e) {
                 console.warn("Cloud save retry:", e);
