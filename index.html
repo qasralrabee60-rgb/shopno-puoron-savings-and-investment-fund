@@ -742,7 +742,7 @@
     <!-- ==================== REAL-TIME MULTI-DEVICE CLOUD SYNC & APP LOGIC ==================== -->
     <script>
         // Shared Multi-Device Real-Time Cloud Endpoint (Firebase Realtime Database REST Sync)
-        const CLOUD_DB_URL = "https://shopno-puron-somobay-default-rtdb.firebaseio.com/fund_master_v2.json";
+        const CLOUD_DB_URL = "https://sopno-poron-f4307-default-rtdb.firebaseio.com/fund_master_v2.json";
 
         // 1. Default 17 Members Data (NO default PINs — Admin 1 sets all PINs)
         const DEFAULT_MEMBERS = [
@@ -1343,14 +1343,17 @@
                     method: 'GET',
                     cache: 'no-store'
                 });
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data && data.initialized) return data;
+                if (!res.ok) {
+                    console.warn("Firebase GET failed:", res.status, res.statusText);
+                    return { __error: true, status: res.status };
                 }
+                const data = await res.json();
+                if (data && data.initialized) return data;
+                return null;
             } catch (e) {
-                console.warn("Cloud read retry:", e);
+                console.warn("Cloud read error:", e);
+                return { __error: true, message: e.message };
             }
-            return null;
         }
 
         async function writeToCloudApis(payloadBody) {
@@ -1360,9 +1363,13 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: payloadBody
                 });
-                return res.ok;
+                if (!res.ok) {
+                    console.warn("Firebase PUT failed:", res.status, res.statusText);
+                    return false;
+                }
+                return true;
             } catch (e) {
-                console.warn("Cloud write retry:", e);
+                console.warn("Cloud write error:", e);
                 return false;
             }
         }
@@ -1373,9 +1380,15 @@
                 if (!silent) setCloudSyncStatus('syncing', 'সিঙ্ক হচ্ছে...', 'Syncing...');
                 const cloudData = await readFromCloudApis();
 
+                if (cloudData && cloudData.__error) {
+                    setCloudSyncStatus('syncing', 'ক্লাউড সংযোগ বিচ্ছিন্ন', 'Cloud Offline');
+                    return false;
+                }
+
                 if (cloudData && cloudData.initialized) {
                     const cloudTime = Number(cloudData.updatedAt || 0);
-                    if (cloudTime > lastKnownUpdatedAt || lastKnownUpdatedAt === 0) {
+                    // Always accept cloud data if it is newer or we haven't synced yet in this session
+                    if (cloudTime >= lastKnownUpdatedAt || lastKnownUpdatedAt === 0) {
                         if (cloudData.settings) {
                             settings = {
                                 ...settings,
@@ -1399,19 +1412,21 @@
                             populateFormDropdowns();
                             refreshAllViews();
                         }
-                    } else if (isCustomModifiedState() && lastKnownUpdatedAt > cloudTime) {
-                        await saveAllState();
                     }
                     setCloudSyncStatus('online', 'লাইভ ক্লাউড সিঙ্ক', 'Live Cloud Sync');
                     return true;
                 } else {
-                    await saveAllState();
+                    // Only initialize cloud if it is completely empty
+                    if (isCustomModifiedState()) {
+                        await saveAllState();
+                    }
+                    setCloudSyncStatus('online', 'লাইভ ক্লাউড সিঙ্ক', 'Live Cloud Sync');
                     return true;
                 }
             } catch (e) {
                 console.warn("Cloud fetch retry:", e);
             }
-            setCloudSyncStatus('online', 'লাইভ ক্লাউড সিঙ্ক', 'Live Cloud Sync');
+            setCloudSyncStatus('syncing', 'ক্লাউড সংযোগ ব্যর্থ', 'Sync Failed');
             return false;
         }
 
@@ -1433,10 +1448,15 @@
             try {
                 setCloudSyncStatus('syncing', 'আপডেট হচ্ছে...', 'Updating...');
                 const savedOk = await writeToCloudApis(payloadBody);
-                setCloudSyncStatus('online', savedOk ? 'সব ডিভাইসে আপডেট সম্পন্ন' : 'লাইভ ক্লাউড সিঙ্ক', savedOk ? 'Updated Across All Devices' : 'Live Cloud Sync');
+                if (savedOk) {
+                    setCloudSyncStatus('online', 'সব ডিভাইসে আপডেট সম্পন্ন', 'Updated Across All Devices');
+                } else {
+                    setCloudSyncStatus('syncing', 'সার্ভারে সেভ হয়নি!', 'Cloud Save Failed!');
+                    showToast(currentLang === 'bn' ? 'সার্ভারে সেভ হয়নি! Firebase Rules বা ইন্টারনেট চেক করুন।' : 'Cloud save failed! Check Firebase Rules or internet.', '⚠️');
+                }
             } catch (e) {
                 console.warn("Cloud save retry:", e);
-                setCloudSyncStatus('online', 'লাইভ ক্লাউড সিঙ্ক', 'Live Cloud Sync');
+                setCloudSyncStatus('syncing', 'সার্ভারে সেভ হয়নি!', 'Cloud Save Failed!');
             } finally {
                 isSavingToCloud = false;
             }
