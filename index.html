@@ -182,7 +182,7 @@
             </div>
 
             <!-- Separate Member / Admin Tabs -->
-            <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50/70">
+            <div id="loginRoleTabsBar" class="grid grid-cols-2 border-b border-slate-200 bg-slate-50/70">
                 <button type="button" onclick="switchLoginRoleTab('member')" id="loginTabMember" class="py-3.5 text-sm font-bold flex items-center justify-center gap-2 border-b-2 border-[#0e565e] text-[#0e565e] bg-white transition cursor-pointer">
                     <span>👤</span> <span id="loginTabMemberText">সদস্য লগইন</span>
                 </button>
@@ -190,6 +190,28 @@
                     <span>🛡️</span> <span id="loginTabAdminText">অ্যাডমিন লগইন</span>
                 </button>
             </div>
+
+            <!-- Initial Admin 1 PIN Setup Screen (Shown ONLY when Admin 1 PIN is not yet set) -->
+            <form id="initialSetupForm" class="p-6 space-y-4 hidden">
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center">
+                    <p id="setupNoticeTitle" class="text-xs font-bold text-amber-900">🔐 প্রথমবার এডমিন ১ পিন সেট করুন</p>
+                    <p id="setupNoticeSub" class="text-[11px] text-amber-800 mt-0.5">সকল ডিফল্ট পিন বাতিল করা হয়েছে। অনুগ্রহ করে এডমিন ১-এর নতুন গোপন পিন নির্ধারণ করুন।</p>
+                </div>
+                <div>
+                    <label id="lblSetupNewPin" class="block text-sm font-bold text-slate-700 mb-1">নতুন এডমিন ১ পিন (৪-৮ সংখ্যা)</label>
+                    <input type="password" id="setupNewPinInput" inputmode="numeric" minlength="4" maxlength="8" required placeholder="নতুন পিন লিখুন"
+                           class="w-full px-3.5 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#136f79]">
+                </div>
+                <div>
+                    <label id="lblSetupConfirmPin" class="block text-sm font-bold text-slate-700 mb-1">পিনটি পুনরায় লিখুন</label>
+                    <input type="password" id="setupConfirmPinInput" inputmode="numeric" minlength="4" maxlength="8" required placeholder="আবার পিন লিখুন"
+                           class="w-full px-3.5 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#136f79]">
+                    <p id="setupErrorMsg" class="text-xs text-red-600 font-semibold mt-1.5 hidden">❌ পিন দুটি মিলছে না অথবা কমপক্ষে ৪ সংখ্যার হতে হবে।</p>
+                </div>
+                <button id="btnSaveInitialPin" type="submit" class="w-full bg-[#0e6b74] hover:bg-[#0b555c] text-white font-bold py-3.5 rounded-xl shadow-lg shadow-[#0e6b74]/25 transition flex items-center justify-center gap-2 text-base cursor-pointer">
+                    <span id="btnSaveInitialPinText">পিন সংরক্ষণ ও প্রবেশ করুন</span> <span>→</span>
+                </button>
+            </form>
 
             <form id="loginForm" class="p-6 space-y-5">
                 <div>
@@ -201,7 +223,7 @@
 
                 <div>
                     <label id="lblEnterPin" class="block text-sm font-bold text-slate-700 mb-1.5">গোপন পিন নম্বর (PIN)</label>
-                    <input type="password" id="loginPinInput" inputmode="numeric" maxlength="8" required placeholder="আপনার ৪ সংখ্যার পিন লিখুন"
+                    <input type="password" id="loginPinInput" inputmode="numeric" maxlength="8" required placeholder="আপনার গোপন পিন লিখুন"
                            class="w-full px-3.5 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-800 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#136f79]">
                     <p id="loginErrorMsg" class="text-xs text-red-600 font-semibold mt-1.5 hidden">❌ পিন নম্বর সঠিক নয়।</p>
                 </div>
@@ -529,7 +551,7 @@
                                     </div>
                                     <div>
                                         <label id="lblAdmin2Pin" class="block font-semibold text-slate-700 mb-1">এডমিন ২ পিন</label>
-                                        <input type="text" id="setSubAdminPin" maxlength="8" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold">
+                                        <input type="text" id="setSubAdminPin" maxlength="8" placeholder="সেট করুন" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold">
                                     </div>
                                 </div>
                                 <button id="btnSaveAdminSettings" type="submit" class="w-full bg-[#135d66] hover:bg-[#0e4950] text-white font-bold py-2.5 rounded-xl transition cursor-pointer">
@@ -578,7 +600,7 @@
                                         <input type="tel" id="newMemberWaInput" placeholder="হোয়াটসঅ্যাপ (8801...)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#135d66]">
                                     </div>
                                     <div class="sm:col-span-2">
-                                        <input type="text" id="newMemberPinInput" maxlength="8" placeholder="পিন (PIN)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono text-center font-bold focus:outline-none focus:ring-2 focus:ring-[#135d66]">
+                                        <input type="text" id="newMemberPinInput" maxlength="8" placeholder="পিন সেট করুন" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono text-center font-bold focus:outline-none focus:ring-2 focus:ring-[#135d66]">
                                     </div>
                                     <div class="sm:col-span-2">
                                         <button type="button" onclick="addNewMember()" id="btnAddNewMember" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg transition cursor-pointer">
@@ -719,34 +741,60 @@
 
     <!-- ==================== REAL-TIME MULTI-DEVICE CLOUD SYNC & APP LOGIC ==================== -->
     <script>
-        // Shared Multi-Device Cloud Endpoints (CORS-Enabled Cross-Device Sync across Mobile & PC)
-        const PRIMARY_CLOUD_API = "https://kvdb.io/A9xK7mP2qR8vL4nW6tY1zB/shopno_puron_live_v1";
-        const BACKUP_CLOUD_API = "https://jsonblob.com/api/jsonBlob/019d96f9-4e1a-7605-971e-37cd49c367c6";
+        // Shared Multi-Device Real-Time Cloud Endpoint (Firebase Realtime Database REST Sync)
+        const CLOUD_DB_URL = "https://shopno-puron-somobay-default-rtdb.firebaseio.com/fund_master_v2.json";
 
-        // 1. Default 17 Members Data (Bilingual: nameBn & nameEn)
+        // 1. Default 17 Members Data (NO default PINs — Admin 1 sets all PINs)
         const DEFAULT_MEMBERS = [
-            { id: 1, nameBn: "আব্দুর রশিদ মেম্বার", nameEn: "Abdur Rashid Member", whatsapp: "8801700000001", pin: "1101" },
-            { id: 2, nameBn: "সানাউল হক (সানু মোল্লা)", nameEn: "Sanaul Haque (Sanu Molla)", whatsapp: "8801700000002", pin: "1102" },
-            { id: 3, nameBn: "আবু কাউছার", nameEn: "Abu Kawsar", whatsapp: "8801700000003", pin: "1103" },
-            { id: 4, nameBn: "রাসেল মোস্তফা", nameEn: "Rasel Mostofa", whatsapp: "8801700000004", pin: "1104" },
-            { id: 5, nameBn: "বশির আহাম্মদ", nameEn: "Bashir Ahammed", whatsapp: "8801700000005", pin: "1105" },
-            { id: 6, nameBn: "আনোয়ার হোসেন", nameEn: "Anwar Hossain", whatsapp: "8801700000006", pin: "1106" },
-            { id: 7, nameBn: "কাইয়ুম আলী", nameEn: "Kaiyum Ali", whatsapp: "8801700000007", pin: "1107" },
-            { id: 8, nameBn: "মোঃ আবুল হোসেন", nameEn: "Md. Abul Hossain", whatsapp: "8801700000008", pin: "1108" },
-            { id: 9, nameBn: "মোঃ আজিজুর রহমান", nameEn: "Md. Azizur Rahman", whatsapp: "8801700000009", pin: "1109" },
-            { id: 10, nameBn: "আব্দুল আউয়াল", nameEn: "Abdul Awal", whatsapp: "8801700000010", pin: "1110" },
-            { id: 11, nameBn: "রায়হান", nameEn: "Rayhan", whatsapp: "8801700000011", pin: "1111" },
-            { id: 12, nameBn: "কামরুল হাসান", nameEn: "Kamrul Hasan", whatsapp: "8801700000012", pin: "1112" },
-            { id: 13, nameBn: "সোহাগ মিয়া", nameEn: "Sohag Mia", whatsapp: "8801700000013", pin: "1113" },
-            { id: 14, nameBn: "আবু হানিফ", nameEn: "Abu Hanif", whatsapp: "8801700000014", pin: "1114" },
-            { id: 15, nameBn: "সজীব মিয়া", nameEn: "Sajib Mia", whatsapp: "8801700000015", pin: "1115" },
-            { id: 16, nameBn: "শওকত আলী", nameEn: "Shawkat Ali", whatsapp: "8801700000016", pin: "1116" },
-            { id: 17, nameBn: "মোঃ জসিম উদ্দিন", nameEn: "Md. Jasim Uddin", whatsapp: "8801700000017", pin: "1117" }
+            { id: 1, nameBn: "আব্দুর রশিদ মেম্বার", nameEn: "Abdur Rashid Member", whatsapp: "8801700000001", pin: "" },
+            { id: 2, nameBn: "সানাউল হক (সানু মোল্লা)", nameEn: "Sanaul Haque (Sanu Molla)", whatsapp: "8801700000002", pin: "" },
+            { id: 3, nameBn: "আবু কাউছার", nameEn: "Abu Kawsar", whatsapp: "8801700000003", pin: "" },
+            { id: 4, nameBn: "রাসেল মোস্তফা", nameEn: "Rasel Mostofa", whatsapp: "8801700000004", pin: "" },
+            { id: 5, nameBn: "বশির আহাম্মদ", nameEn: "Bashir Ahammed", whatsapp: "8801700000005", pin: "" },
+            { id: 6, nameBn: "আনোয়ার হোসেন", nameEn: "Anwar Hossain", whatsapp: "8801700000006", pin: "" },
+            { id: 7, nameBn: "কাইয়ুম আলী", nameEn: "Kaiyum Ali", whatsapp: "8801700000007", pin: "" },
+            { id: 8, nameBn: "মোঃ আবুল হোসেন", nameEn: "Md. Abul Hossain", whatsapp: "8801700000008", pin: "" },
+            { id: 9, nameBn: "মোঃ আজিজুর রহমান", nameEn: "Md. Azizur Rahman", whatsapp: "8801700000009", pin: "" },
+            { id: 10, nameBn: "আব্দুল আউয়াল", nameEn: "Abdul Awal", whatsapp: "8801700000010", pin: "" },
+            { id: 11, nameBn: "রায়হান", nameEn: "Rayhan", whatsapp: "8801700000011", pin: "" },
+            { id: 12, nameBn: "কামরুল হাসান", nameEn: "Kamrul Hasan", whatsapp: "8801700000012", pin: "" },
+            { id: 13, nameBn: "সোহাগ মিয়া", nameEn: "Sohag Mia", whatsapp: "8801700000013", pin: "" },
+            { id: 14, nameBn: "আবু হানিফ", nameEn: "Abu Hanif", whatsapp: "8801700000014", pin: "" },
+            { id: 15, nameBn: "সজীব মিয়া", nameEn: "Sajib Mia", whatsapp: "8801700000015", pin: "" },
+            { id: 16, nameBn: "শওকত আলী", nameEn: "Shawkat Ali", whatsapp: "8801700000016", pin: "" },
+            { id: 17, nameBn: "মোঃ জসিম উদ্দিন", nameEn: "Md. Jasim Uddin", whatsapp: "8801700000017", pin: "" }
         ];
+
+        // Legacy factory PINs to strip automatically so no default PIN ever works
+        const LEGACY_DEFAULT_MEMBER_PINS = new Set([
+            "1100", "1101", "1102", "1103", "1104", "1105", "1106", "1107", "1108",
+            "1109", "1110", "1111", "1112", "1113", "1114", "1115", "1116", "1117"
+        ]);
+
+        function sanitizePinValue(pinVal, isAdminPin = false) {
+            const p = String(pinVal || "").trim();
+            if (!p) return "";
+            if (isAdminPin && (p === "1234" || p === "5678")) return "";
+            if (!isAdminPin && LEGACY_DEFAULT_MEMBER_PINS.has(p)) return "";
+            return p;
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getActiveMembers() {
+            return membersList.filter(m => m.isActive !== false);
+        }
 
         function normalizeMembersList(list) {
             if (!Array.isArray(list) || list.length === 0) {
-                return JSON.parse(JSON.stringify(DEFAULT_MEMBERS));
+                return JSON.parse(JSON.stringify(DEFAULT_MEMBERS)).map(m => ({ ...m, isActive: true }));
             }
             return list.map(m => {
                 const def = DEFAULT_MEMBERS.find(d => d.id === m.id);
@@ -762,7 +810,8 @@
                     nameBn: resolvedBn,
                     nameEn: resolvedEn,
                     name: resolvedEn,
-                    pin: String(m.pin || (def ? def.pin : "1100"))
+                    isActive: m.isActive !== false,
+                    pin: sanitizePinValue(m.pin, false)
                 };
             });
         }
@@ -852,7 +901,7 @@
         ];
 
         const MONTHLY_SHARE = 5000;
-        const MASTER_STORAGE_KEY = "shopno_puron_master_data_v1";
+        const MASTER_STORAGE_KEY = "shopno_puron_master_data_v2";
         const LEGACY_KEYS = {
             deposits: ["shopno_puron_deposits_v6", "shopno_puron_deposits_v5", "shopno_puron_deposits_v4", "shopno_puron_deposits_v3", "shopno_puron_deposits"],
             settings: ["shopno_puron_settings_v6", "shopno_puron_settings_v5", "shopno_puron_settings_v4", "shopno_puron_settings_v3", "shopno_puron_settings"],
@@ -868,8 +917,8 @@
 
         let settings = {
             adminWhatsapp: "8801700000000",
-            adminPin: "1234",
-            subAdminPin: "5678"
+            adminPin: "",
+            subAdminPin: ""
         };
 
         let membersList = normalizeMembersList(JSON.parse(JSON.stringify(DEFAULT_MEMBERS)));
@@ -922,9 +971,10 @@
                     : `${totalApproved.toLocaleString('en-US')}/-`;
             }
             if (subEl) {
+                const activeCount = getActiveMembers().length;
                 subEl.textContent = isBn
-                    ? `${toBnNum(membersList.length)} জন সদস্যের মোট অনুমোদিত সঞ্চয়`
-                    : `Total verified savings of ${membersList.length} members`;
+                    ? `${toBnNum(activeCount)} জন সদস্যের মোট অনুমোদিত সঞ্চয়`
+                    : `Total verified savings of ${activeCount} members`;
             }
         }
 
@@ -978,21 +1028,57 @@
 
         function updateLoginTabUI() {
             const isBn = currentLang === 'bn';
-            const tabMember = document.getElementById('loginTabMember');
-            const tabAdmin = document.getElementById('loginTabAdmin');
+            const memberTab = document.getElementById('loginTabMember');
+            const adminTab = document.getElementById('loginTabAdmin');
             const lblSelect = document.getElementById('lblSelectAccount');
-            const btnText = document.getElementById('btnLoginSubmitText');
+            const btnSubmitText = document.getElementById('btnLoginSubmitText');
 
             if (loginRoleTab === 'member') {
-                tabMember.className = "py-3.5 text-sm font-bold flex items-center justify-center gap-2 border-b-2 border-[#0e565e] text-[#0e565e] bg-white transition cursor-pointer";
-                tabAdmin.className = "py-3.5 text-sm font-bold flex items-center justify-center gap-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition cursor-pointer";
+                memberTab.className = "py-3.5 text-sm font-bold flex items-center justify-center gap-2 border-b-2 border-[#0e565e] text-[#0e565e] bg-white transition cursor-pointer";
+                adminTab.className = "py-3.5 text-sm font-bold flex items-center justify-center gap-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition cursor-pointer";
                 lblSelect.textContent = isBn ? 'সদস্যের নাম নির্বাচন করুন' : 'Select Member Name';
-                btnText.textContent = isBn ? 'সদস্য প্যানেলে প্রবেশ করুন' : 'Enter Member Panel';
+                btnSubmitText.textContent = isBn ? 'সদস্য প্যানেলে প্রবেশ করুন' : 'Enter Member Panel';
             } else {
-                tabAdmin.className = "py-3.5 text-sm font-bold flex items-center justify-center gap-2 border-b-2 border-[#0e565e] text-[#0e565e] bg-white transition cursor-pointer";
-                tabMember.className = "py-3.5 text-sm font-bold flex items-center justify-center gap-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition cursor-pointer";
-                lblSelect.textContent = isBn ? 'অ্যাডমিন নির্বাচন করুন' : 'Select Admin';
-                btnText.textContent = isBn ? 'অ্যাডমিন প্যানেলে প্রবেশ করুন' : 'Enter Admin Panel';
+                adminTab.className = "py-3.5 text-sm font-bold flex items-center justify-center gap-2 border-b-2 border-[#0e565e] text-[#0e565e] bg-white transition cursor-pointer";
+                memberTab.className = "py-3.5 text-sm font-bold flex items-center justify-center gap-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition cursor-pointer";
+                lblSelect.textContent = isBn ? 'অ্যাডমিন নির্বাচন করুন' : 'Select Admin Account';
+                btnSubmitText.textContent = isBn ? 'অ্যাডমিন প্যানেলে প্রবেশ করুন' : 'Enter Admin Panel';
+            }
+        }
+
+        function populateLoginDropdown() {
+            const select = document.getElementById('loginUserSelect');
+            if (!select) return;
+            const isBn = currentLang === 'bn';
+
+            if (loginRoleTab === 'admin') {
+                select.innerHTML = `
+                    <option value="admin1">${isBn ? '🛡️ এডমিন ১ (প্রধান প্রশাসক)' : '🛡️ Admin 1 (Main Admin)'}</option>
+                    <option value="admin2">${isBn ? '🛡️ এডমিন ২ (সহকারী প্রশাসক)' : '🛡️ Admin 2 (Sub Admin)'}</option>
+                `;
+            } else {
+                select.innerHTML = getActiveMembers().map(m => {
+                    const sl = isBn ? toBnNum(String(m.id).padStart(2, '0')) : String(m.id).padStart(2, '0');
+                    return `<option value="member-${m.id}">${sl}. ${escapeHtml(getMemberDisplayName(m))}</option>`;
+                }).join('');
+            }
+        }
+
+        function updateLoginScreenMode() {
+            const loginForm = document.getElementById('loginForm');
+            const setupForm = document.getElementById('initialSetupForm');
+            const roleTabs = document.getElementById('loginRoleTabsBar');
+            if (!loginForm || !setupForm) return;
+
+            const hasAdmin1Pin = Boolean(settings.adminPin && String(settings.adminPin).trim().length >= 4);
+            if (!hasAdmin1Pin) {
+                loginForm.classList.add('hidden');
+                if (roleTabs) roleTabs.classList.add('hidden');
+                setupForm.classList.remove('hidden');
+            } else {
+                setupForm.classList.add('hidden');
+                if (roleTabs) roleTabs.classList.remove('hidden');
+                loginForm.classList.remove('hidden');
             }
         }
 
@@ -1021,23 +1107,36 @@
             document.getElementById('loginTabMemberText').textContent = isBn ? 'সদস্য লগইন' : 'Member Login';
             document.getElementById('loginTabAdminText').textContent = isBn ? 'অ্যাডমিন লগইন' : 'Admin Login';
             document.getElementById('lblEnterPin').textContent = isBn ? 'গোপন পিন নম্বর (PIN)' : 'Secret PIN Number';
-            document.getElementById('loginPinInput').placeholder = isBn ? 'আপনার ৪ সংখ্যার পিন লিখুন' : 'Enter your 4-digit PIN';
-            document.getElementById('loginErrorMsg').textContent = isBn ? '❌ পিন নম্বর সঠিক নয়।' : '❌ Incorrect PIN.';
-            updateLoginTabUI();
+            document.getElementById('loginPinInput').placeholder = isBn ? 'আপনার গোপন পিন লিখুন' : 'Enter your secret PIN';
+            document.getElementById('loginErrorMsg').textContent = isBn ? '❌ পিন নম্বর সঠিক নয় অথবা পিন সেট করা হয়নি।' : '❌ Incorrect PIN or PIN not set yet.';
 
-            document.getElementById('hdrEstBadge').textContent = isBn ? 'স্থাপিত: জুন ২০২৬ ইং' : 'Established: June 2026';
+            document.getElementById('setupNoticeTitle').textContent = isBn ? '🔐 প্রথমবার এডমিন ১ পিন সেট করুন' : '🔐 First-Time Admin 1 PIN Setup';
+            document.getElementById('setupNoticeSub').textContent = isBn
+                ? 'সকল ডিফল্ট পিন বাতিল করা হয়েছে। অনুগ্রহ করে এডমিন ১-এর নতুন গোপন পিন নির্ধারণ করুন।'
+                : 'All default PINs have been removed. Please set a new secret PIN for Admin 1.';
+            document.getElementById('lblSetupNewPin').textContent = isBn ? 'নতুন এডমিন ১ পিন (৪-৮ সংখ্যা)' : 'New Admin 1 PIN (4-8 digits)';
+            document.getElementById('setupNewPinInput').placeholder = isBn ? 'নতুন পিন লিখুন' : 'Enter new PIN';
+            document.getElementById('lblSetupConfirmPin').textContent = isBn ? 'পিনটি পুনরায় লিখুন' : 'Confirm New PIN';
+            document.getElementById('setupConfirmPinInput').placeholder = isBn ? 'আবার পিন লিখুন' : 'Re-enter PIN';
+            document.getElementById('setupErrorMsg').textContent = isBn ? '❌ পিন দুটি মিলছে না অথবা কমপক্ষে ৪ সংখ্যার হতে হবে।' : '❌ PINs do not match or must be at least 4 digits.';
+            document.getElementById('btnSaveInitialPinText').textContent = isBn ? 'পিন সংরক্ষণ ও প্রবেশ করুন' : 'Save PIN & Enter';
+
+            updateLoginTabUI();
+            updateLoginScreenMode();
+
+            // Main Header & Tabs
+            document.getElementById('hdrEstBadge').textContent = isBn ? 'স্থাপিত: জুন ২০২৬ ইং' : 'Est: June 2026';
             document.getElementById('hdrOrgTitle').textContent = isBn ? 'স্বপ্ন পূরণ সঞ্চয় ও বিনিয়োগ তহবিল' : 'Shopno Puron Savings & Investment Fund';
             document.getElementById('hdrOrgSub').textContent = isBn
                 ? `সদস্য সংখ্যা: ${toBnNum(membersList.length)} জন | মাসিক সঞ্চয়: ৫,০০০/- টাকা`
                 : `Total Members: ${membersList.length} | Monthly Savings: 5,000/- BDT`;
             document.getElementById('btnLogout').textContent = isBn ? 'লগআউট' : 'Logout';
             document.getElementById('totalFundCardTitle').textContent = isBn ? 'সর্বমোট সঞ্চয় তহবিল' : 'Total Savings Fund';
-            updateTotalFundCard();
-
-            document.getElementById('tabTextDeposit').textContent = isBn ? 'টাকা জমা দিন' : 'Deposit Money';
-            document.getElementById('tabTextLedger').textContent = isBn ? 'সবার জমা দেখুন' : 'All Savings Ledger';
+            document.getElementById('tabTextDeposit').textContent = isBn ? 'টাকা জমা দিন' : 'Deposit Savings';
+            document.getElementById('tabTextLedger').textContent = isBn ? 'সবার জমা দেখুন' : 'View All Savings';
             document.getElementById('tabTextAdmin').textContent = isBn ? 'এডমিন প্যানেল' : 'Admin Panel';
 
+            // Deposit Form
             document.getElementById('depositFormTitle').innerHTML = isBn ? '<span>📝</span> মাসিক সঞ্চয় জমা ফর্ম' : '<span>📝</span> Monthly Savings Deposit Form';
             document.getElementById('monthlyFixedBadge').textContent = isBn ? 'মাসিক সঞ্চয়: ৫,০০০/-' : 'Monthly Savings: 5,000/-';
             document.getElementById('lblDepositMemberName').textContent = isBn ? 'সদস্যের নাম' : 'Member Name';
@@ -1168,11 +1267,18 @@
 
         function loadLocalState() {
             let loadedFromMaster = false;
-            const masterRaw = localStorage.getItem(MASTER_STORAGE_KEY);
+            const masterRaw = localStorage.getItem(MASTER_STORAGE_KEY) || localStorage.getItem("shopno_puron_master_data_v1");
             if (masterRaw) {
                 try {
                     const master = JSON.parse(masterRaw);
-                    if (master.settings) settings = { ...settings, ...master.settings };
+                    if (master.settings) {
+                        settings = {
+                            ...settings,
+                            ...master.settings,
+                            adminPin: sanitizePinValue(master.settings.adminPin, true),
+                            subAdminPin: sanitizePinValue(master.settings.subAdminPin, true)
+                        };
+                    }
                     if (Array.isArray(master.membersList) && master.membersList.length > 0) {
                         membersList = normalizeMembersList(master.membersList);
                     }
@@ -1188,7 +1294,14 @@
 
             if (!loadedFromMaster) {
                 const legacySettings = readFirstAvailableKey(LEGACY_KEYS.settings);
-                if (legacySettings) settings = { ...settings, ...legacySettings };
+                if (legacySettings) {
+                    settings = {
+                        ...settings,
+                        ...legacySettings,
+                        adminPin: sanitizePinValue(legacySettings.adminPin, true),
+                        subAdminPin: sanitizePinValue(legacySettings.subAdminPin, true)
+                    };
+                }
 
                 const legacyMembers = readFirstAvailableKey(LEGACY_KEYS.members);
                 if (legacyMembers) membersList = normalizeMembersList(legacyMembers);
@@ -1214,10 +1327,10 @@
         }
 
         function isCustomModifiedState() {
-            if (settings.adminPin !== "1234" || settings.subAdminPin !== "5678") return true;
+            if (settings.adminPin || settings.subAdminPin) return true;
             const hasCustomMember = membersList.some((m, idx) => {
                 const def = DEFAULT_MEMBERS[idx];
-                return !def || m.nameBn !== def.nameBn || m.nameEn !== def.nameEn || m.pin !== def.pin;
+                return !def || m.nameBn !== def.nameBn || m.nameEn !== def.nameEn || Boolean(m.pin);
             });
             if (hasCustomMember) return true;
             return deposits.some(d => !String(d.id).startsWith("INIT-"));
@@ -1225,60 +1338,33 @@
 
         // ==================== MULTI-DEVICE CLOUD SYNC ENGINE ====================
         async function readFromCloudApis() {
-            // 1. Try Primary CORS-free KV Cloud
             try {
-                const r1 = await fetch(`${PRIMARY_CLOUD_API}?t=${Date.now()}`, {
+                const res = await fetch(`${CLOUD_DB_URL}?t=${Date.now()}`, {
                     method: 'GET',
                     cache: 'no-store'
                 });
-                if (r1.ok) {
-                    const txt = await r1.text();
-                    if (txt && txt.trim().startsWith('{')) {
-                        const data1 = JSON.parse(txt);
-                        if (data1 && data1.initialized) return data1;
-                    }
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.initialized) return data;
                 }
-            } catch (e) { /* try backup */ }
-
-            // 2. Fallback to JSONBlob Cloud
-            try {
-                const r2 = await fetch(`${BACKUP_CLOUD_API}?t=${Date.now()}`, {
-                    method: 'GET',
-                    headers: { 'Accept': 'application/json' },
-                    cache: 'no-store'
-                });
-                if (r2.ok) {
-                    const data2 = await r2.json();
-                    if (data2 && data2.initialized) return data2;
-                }
-            } catch (e) { /* offline */ }
-
+            } catch (e) {
+                console.warn("Cloud read retry:", e);
+            }
             return null;
         }
 
         async function writeToCloudApis(payloadBody) {
-            let anySuccess = false;
             try {
-                const r1 = await fetch(PRIMARY_CLOUD_API, {
-                    method: 'POST',
-                    body: payloadBody
-                });
-                if (r1.ok) anySuccess = true;
-            } catch (e) { /* ignore */ }
-
-            try {
-                const r2 = await fetch(BACKUP_CLOUD_API, {
+                const res = await fetch(CLOUD_DB_URL, {
                     method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json'
-                    },
+                    headers: { 'Content-Type': 'application/json' },
                     body: payloadBody
                 });
-                if (r2.ok) anySuccess = true;
-            } catch (e) { /* ignore */ }
-
-            return anySuccess;
+                return res.ok;
+            } catch (e) {
+                console.warn("Cloud write retry:", e);
+                return false;
+            }
         }
 
         async function fetchCloudState(silent = false) {
@@ -1290,7 +1376,14 @@
                 if (cloudData && cloudData.initialized) {
                     const cloudTime = Number(cloudData.updatedAt || 0);
                     if (cloudTime > lastKnownUpdatedAt || lastKnownUpdatedAt === 0) {
-                        if (cloudData.settings) settings = { ...settings, ...cloudData.settings };
+                        if (cloudData.settings) {
+                            settings = {
+                                ...settings,
+                                ...cloudData.settings,
+                                adminPin: sanitizePinValue(cloudData.settings.adminPin, true),
+                                subAdminPin: sanitizePinValue(cloudData.settings.subAdminPin, true)
+                            };
+                        }
                         if (Array.isArray(cloudData.membersList) && cloudData.membersList.length > 0) {
                             membersList = normalizeMembersList(cloudData.membersList);
                         }
@@ -1300,19 +1393,18 @@
                         lastKnownUpdatedAt = cloudTime || Date.now();
                         persistMasterLocal();
                         updateTotalFundCard();
+                        updateLoginScreenMode();
                         populateLoginDropdown();
                         if (currentUser) {
                             populateFormDropdowns();
                             refreshAllViews();
                         }
                     } else if (isCustomModifiedState() && lastKnownUpdatedAt > cloudTime) {
-                        // Local device has newer custom edits (like PIN 2580) -> push to cloud
                         await saveAllState();
                     }
                     setCloudSyncStatus('online', 'লাইভ ক্লাউড সিঙ্ক', 'Live Cloud Sync');
                     return true;
                 } else {
-                    // Cloud empty -> seed cloud with current device's data (preserving PIN 2580 & edits)
                     await saveAllState();
                     return true;
                 }
@@ -1411,7 +1503,14 @@
                         ? 'ব্যাকআপ ডাটা রিস্টোর করতে এডমিন ১ পিন দিন:'
                         : 'Enter Admin 1 PIN to restore backup data:';
                     requestAdmin1PinConfirm(confirmDesc, async () => {
-                        if (parsed.settings) settings = { ...settings, ...parsed.settings };
+                        if (parsed.settings) {
+                            settings = {
+                                ...settings,
+                                ...parsed.settings,
+                                adminPin: sanitizePinValue(parsed.settings.adminPin, true),
+                                subAdminPin: sanitizePinValue(parsed.settings.subAdminPin, true)
+                            };
+                        }
                         membersList = normalizeMembersList(parsed.membersList);
                         deposits = parsed.deposits;
                         await saveAllState();
@@ -1420,7 +1519,7 @@
                         showToast(isBn ? 'ব্যাকআপ ডাটা সফলভাবে রিস্টোর হয়েছে!' : 'Backup data restored successfully!', '✅');
                     });
                 } catch (err) {
-                    showToast(isBn ? 'ফাইল পড়া সম্ভব হয়নি।' : 'Failed to read backup file.', '⚠️');
+                    showToast(isBn ? 'ব্যাকআপ ফাইল পড়া যায়নি!' : 'Failed to parse backup file!', '⚠️');
                 } finally {
                     event.target.value = '';
                 }
@@ -1428,27 +1527,37 @@
             reader.readAsText(file);
         }
 
-        function populateLoginDropdown() {
-            const sel = document.getElementById('loginUserSelect');
-            if (!sel) return;
-            const currentVal = sel.value;
+        document.getElementById('initialSetupForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
             const isBn = currentLang === 'bn';
+            const newPin = document.getElementById('setupNewPinInput').value.trim();
+            const confirmPin = document.getElementById('setupConfirmPinInput').value.trim();
+            const errEl = document.getElementById('setupErrorMsg');
+            const btnText = document.getElementById('btnSaveInitialPinText');
 
-            if (loginRoleTab === 'member') {
-                sel.innerHTML = membersList.map(m =>
-                    `<option value="member-${m.id}">${isBn ? toBnNum(String(m.id).padStart(2, '0')) : String(m.id).padStart(2, '0')}. ${getMemberDisplayName(m)}</option>`
-                ).join('');
-            } else {
-                sel.innerHTML = `
-                    <option value="admin1">🛡️ ${isBn ? 'এডমিন ১' : 'Admin 1'}</option>
-                    <option value="admin2">🔰 ${isBn ? 'এডমিন ২' : 'Admin 2'}</option>
-                `;
+            if (newPin.length < 4 || newPin !== confirmPin || newPin === '1234' || newPin === '5678') {
+                errEl.textContent = isBn
+                    ? '❌ পিন দুটি মিলছে না অথবা কমপক্ষে ৪ সংখ্যার নতুন পিন দিন।'
+                    : '❌ PINs do not match or must be a new 4-8 digit PIN.';
+                errEl.classList.remove('hidden');
+                return;
             }
 
-            if (currentVal && Array.from(sel.options).some(o => o.value === currentVal)) {
-                sel.value = currentVal;
-            }
-        }
+            errEl.classList.add('hidden');
+            const origText = btnText.textContent;
+            btnText.textContent = isBn ? 'সংরক্ষণ হচ্ছে...' : 'Saving...';
+
+            settings.adminPin = newPin;
+            await saveAllState();
+
+            btnText.textContent = origText;
+            document.getElementById('setupNewPinInput').value = '';
+            document.getElementById('setupConfirmPinInput').value = '';
+
+            currentUser = { role: 'admin1', name: 'Admin 1', memberId: null };
+            enterApp();
+            showToast(isBn ? 'এডমিন ১ পিন সব ডিভাইসে সংরক্ষিত হয়েছে!' : 'Admin 1 PIN saved across all devices!', '🔐');
+        });
 
         document.getElementById('loginForm').addEventListener('submit', async function(e) {
             e.preventDefault();
@@ -1468,27 +1577,38 @@
             submitBtn.disabled = false;
             submitText.textContent = origText;
 
+            if (!pin) {
+                errEl.classList.remove('hidden');
+                return;
+            }
+
             if (selected === 'admin1') {
-                if (pin === String(settings.adminPin)) {
+                if (settings.adminPin && pin === String(settings.adminPin)) {
                     currentUser = { role: 'admin1', name: 'Admin 1', memberId: null };
                     enterApp();
                 } else {
                     errEl.classList.remove('hidden');
                 }
             } else if (selected === 'admin2') {
-                if (pin === String(settings.subAdminPin)) {
+                if (settings.subAdminPin && pin === String(settings.subAdminPin)) {
                     currentUser = { role: 'admin2', name: 'Admin 2', memberId: null };
                     enterApp();
                 } else {
+                    errEl.textContent = !settings.subAdminPin
+                        ? (isBn ? '❌ এডমিন ২ পিন এখনো সেট করা হয়নি।' : '❌ Admin 2 PIN is not set yet.')
+                        : (isBn ? '❌ পিন নম্বর সঠিক নয়।' : '❌ Incorrect PIN.');
                     errEl.classList.remove('hidden');
                 }
             } else if (selected.startsWith('member-')) {
                 const mId = parseInt(selected.replace('member-', ''));
                 const member = membersList.find(m => m.id === mId);
-                if (member && pin === String(member.pin)) {
+                if (member && member.pin && pin === String(member.pin)) {
                     currentUser = { role: 'member', name: member.nameEn, memberId: member.id };
                     enterApp();
                 } else {
+                    errEl.textContent = (member && !member.pin)
+                        ? (isBn ? '❌ আপনার পিন এখনো সেট করা হয়নি। এডমিন ১-এর সাথে যোগাযোগ করুন।' : '❌ Your PIN is not set yet. Contact Admin 1.')
+                        : (isBn ? '❌ পিন নম্বর সঠিক নয়।' : '❌ Incorrect PIN.');
                     errEl.classList.remove('hidden');
                 }
             }
@@ -1525,6 +1645,7 @@
             currentUser = null;
             document.getElementById('mainAppContainer').classList.add('hidden');
             document.getElementById('loginScreen').classList.remove('hidden');
+            updateLoginScreenMode();
             populateLoginDropdown();
         }
 
@@ -1552,8 +1673,8 @@
             const prevMemberVal = memberSelect.value;
             const isBn = currentLang === 'bn';
 
-            memberSelect.innerHTML = membersList.map(m =>
-                `<option value="${m.id}">${isBn ? toBnNum(String(m.id).padStart(2, '0')) : String(m.id).padStart(2, '0')}. ${getMemberDisplayName(m)}</option>`
+            memberSelect.innerHTML = getActiveMembers().map(m =>
+                `<option value="${m.id}">${isBn ? toBnNum(String(m.id).padStart(2, '0')) : String(m.id).padStart(2, '0')}. ${escapeHtml(getMemberDisplayName(m))}</option>`
             ).join('');
 
             if (currentUser && currentUser.role === 'member') {
@@ -1718,6 +1839,14 @@
 
             if (!member || totalAmount < 100 || !method) return;
 
+            if (trxId && trxId !== "N/A") {
+                const isDup = deposits.some(d => String(d.trxId || '').toUpperCase() === trxId && d.trxId !== 'INITIAL');
+                if (isDup) {
+                    showToast(isBn ? 'এই TrxID ইতিমধ্যেই ব্যবহার করা হয়েছে!' : 'This TrxID has already been submitted!', '⚠️');
+                    return;
+                }
+            }
+
             const allocations = calculateAllocations(memberId, totalAmount);
             if (allocations.length === 0) {
                 showToast(isBn ? 'সকল মাসের সঞ্চয় পূর্ণ হয়ে গেছে!' : 'All available months are already paid!', '⚠️');
@@ -1816,9 +1945,9 @@
                 return `
                     <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 flex justify-between items-center gap-2">
                         <div>
-                            <div class="font-bold text-xs text-slate-800">${isBn ? toBnNum(String(d.memberId).padStart(2, '0')) : String(d.memberId).padStart(2, '0')}. ${mDisplayName}</div>
+                            <div class="font-bold text-xs text-slate-800">${isBn ? toBnNum(String(d.memberId).padStart(2, '0')) : String(d.memberId).padStart(2, '0')}. ${escapeHtml(mDisplayName)}</div>
                             <div class="text-[11px] text-slate-500 mt-0.5">
-                                ${getMonthDisplay(mObj)} • <b>${isBn ? toBnNum(d.amount) : d.amount}/-</b> (${formatMethodDisplay(d.method)})
+                                ${getMonthDisplay(mObj)} • <b>${isBn ? toBnNum(d.amount) : d.amount}/-</b> (${escapeHtml(formatMethodDisplay(d.method))})
                             </div>
                         </div>
                         <div class="text-right flex flex-col items-end gap-1">
@@ -1855,7 +1984,7 @@
             const tbody = document.getElementById('ledgerTableBody');
             const tfoot = document.getElementById('ledgerTableFoot');
 
-            const filteredMembers = membersList.filter(m =>
+            const filteredMembers = getActiveMembers().filter(m =>
                 (m.nameBn && m.nameBn.toLowerCase().includes(searchQuery)) ||
                 (m.nameEn && m.nameEn.toLowerCase().includes(searchQuery)) ||
                 String(m.id).includes(searchQuery) ||
@@ -1901,7 +2030,7 @@
                 return `
                     <tr class="${rowBg} hover:bg-teal-50/70 transition">
                         <td class="border border-slate-300 py-2 px-2 text-center font-semibold text-slate-600 sticky left-0 ${rowBg} z-10">${isBn ? toBnNum(String(member.id).padStart(2, '0')) : String(member.id).padStart(2, '0')}</td>
-                        <td class="border border-slate-300 py-2 px-3 font-semibold text-slate-800 whitespace-nowrap truncate max-w-[185px] sticky left-10 ${rowBg} z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.12)]" title="${memberDisplayName}">${memberDisplayName}</td>
+                        <td class="border border-slate-300 py-2 px-3 font-semibold text-slate-800 whitespace-nowrap truncate max-w-[185px] sticky left-10 ${rowBg} z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.12)]" title="${escapeHtml(memberDisplayName)}">${escapeHtml(memberDisplayName)}</td>
                         ${monthCells}
                         <td class="border border-slate-300 py-2 px-2.5 text-center font-bold text-[#0e4950] bg-teal-50/40">${isBn ? toBnNum(rowTotal) : rowTotal}/-</td>
                     </tr>
@@ -2028,7 +2157,6 @@
             if (!tbody) return;
 
             const isBn = currentLang === 'bn';
-            const nextId = membersList.length > 0 ? Math.max(...membersList.map(m => m.id)) + 1 : 1;
 
             if (titleEl) {
                 titleEl.innerHTML = isBn
@@ -2041,36 +2169,36 @@
             if (addNameBnInput) addNameBnInput.placeholder = isBn ? 'সদস্যের নাম (বাংলা)' : 'Member Name (Bangla)';
             if (addNameEnInput) addNameEnInput.placeholder = isBn ? 'সদস্যের নাম (ইংরেজি)' : 'Member Name (English)';
             if (addWaInput) addWaInput.placeholder = isBn ? 'হোয়াটসঅ্যাপ (8801...)' : 'WhatsApp (8801...)';
-            if (addPinInput) addPinInput.placeholder = isBn ? `পিন (${1100 + nextId})` : `PIN (${1100 + nextId})`;
+            if (addPinInput) addPinInput.placeholder = isBn ? 'পিন সেট করুন' : 'Set PIN';
             if (addBtnEl) addBtnEl.textContent = isBn ? '➕ যোগ করুন' : '➕ Add';
 
             if (thead) {
                 thead.innerHTML = `
                     <tr>
                         <th class="border border-slate-200 py-2 px-2 text-center w-12">${isBn ? 'ক্রঃ' : 'SL'}</th>
-                        <th class="border border-slate-200 py-2 px-3 text-left">${isBn ? 'সদস্যের নাম (বাংলা)' : 'Member Name (Bangla)'}</th>
-                        <th class="border border-slate-200 py-2 px-3 text-left">${isBn ? 'সদস্যের নাম (ইংরেজি)' : 'Member Name (English)'}</th>
-                        <th class="border border-slate-200 py-2 px-3 text-left">${isBn ? 'হোয়াটসঅ্যাপ নম্বর' : 'WhatsApp Number'}</th>
-                        <th class="border border-slate-200 py-2 px-3 text-center w-24">${isBn ? 'পিন (PIN)' : 'PIN'}</th>
-                        <th class="border border-slate-200 py-2 px-3 text-center w-36">${isBn ? 'অ্যাকশন' : 'Action'}</th>
+                        <th class="border border-slate-200 py-2 px-3 text-left min-w-[160px]">${isBn ? 'নাম (বাংলা)' : 'Name (Bangla)'}</th>
+                        <th class="border border-slate-200 py-2 px-3 text-left min-w-[160px]">${isBn ? 'নাম (ইংরেজি)' : 'Name (English)'}</th>
+                        <th class="border border-slate-200 py-2 px-3 text-left min-w-[130px]">${isBn ? 'হোয়াটসঅ্যাপ' : 'WhatsApp'}</th>
+                        <th class="border border-slate-200 py-2 px-2 text-center w-28">${isBn ? 'পিন (PIN)' : 'PIN'}</th>
+                        <th class="border border-slate-200 py-2 px-2 text-center w-36">${isBn ? 'অ্যাকশন' : 'Action'}</th>
                     </tr>
                 `;
             }
 
-            tbody.innerHTML = membersList.map(m => `
+            tbody.innerHTML = getActiveMembers().map(m => `
                 <tr>
                     <td class="border border-slate-200 py-2 px-2 text-center font-bold text-slate-600">${isBn ? toBnNum(String(m.id).padStart(2, '0')) : String(m.id).padStart(2, '0')}</td>
                     <td class="border border-slate-200 py-1.5 px-2">
-                        <input type="text" id="mNameBn-${m.id}" value="${m.nameBn || ''}" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg font-semibold text-slate-800">
+                        <input type="text" id="mNameBn-${m.id}" value="${escapeHtml(m.nameBn || '')}" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg font-semibold text-slate-800">
                     </td>
                     <td class="border border-slate-200 py-1.5 px-2">
-                        <input type="text" id="mNameEn-${m.id}" value="${m.nameEn || m.name || ''}" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg font-semibold text-slate-800">
+                        <input type="text" id="mNameEn-${m.id}" value="${escapeHtml(m.nameEn || m.name || '')}" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg font-semibold text-slate-800">
                     </td>
                     <td class="border border-slate-200 py-1.5 px-2">
-                        <input type="tel" id="mWa-${m.id}" value="${m.whatsapp}" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg font-mono text-slate-700">
+                        <input type="tel" id="mWa-${m.id}" value="${escapeHtml(m.whatsapp)}" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg font-mono text-slate-700">
                     </td>
                     <td class="border border-slate-200 py-1.5 px-2">
-                        <input type="text" id="mPin-${m.id}" value="${m.pin}" maxlength="8" class="w-full px-2.5 py-1.5 bg-amber-50 border border-amber-300 rounded-lg font-mono font-bold text-center text-slate-800">
+                        <input type="text" id="mPin-${m.id}" value="${escapeHtml(m.pin || '')}" placeholder="${isBn ? 'পিন দিন' : 'Set PIN'}" maxlength="8" class="w-full px-2.5 py-1.5 bg-amber-50 border border-amber-300 rounded-lg font-mono font-bold text-center text-slate-800 placeholder:font-normal placeholder:text-slate-400">
                     </td>
                     <td class="border border-slate-200 py-1.5 px-2 text-center">
                         <div class="flex items-center justify-center gap-1.5">
@@ -2138,7 +2266,7 @@
             const newNameEn = rawEn || rawBn;
             const nextId = membersList.length > 0 ? Math.max(...membersList.map(m => m.id)) + 1 : 1;
             const newWa = waInput.value.trim() || `88017000000${String(nextId).padStart(2, '0')}`;
-            const newPin = pinInput.value.trim() || String(1100 + nextId);
+            const newPin = pinInput.value.trim();
 
             if (!newNameBn && !newNameEn) {
                 showToast(isBn ? 'সদস্যের নাম লিখুন।' : 'Please enter member name.', '⚠️');
@@ -2176,7 +2304,7 @@
         function deleteMemberRow(memberId) {
             if (!currentUser || currentUser.role !== 'admin1') return;
             const isBn = currentLang === 'bn';
-            if (membersList.length <= 1) {
+            if (getActiveMembers().length <= 1) {
                 showToast(isBn ? 'অন্তত একজন সদস্য থাকতে হবে।' : 'At least one member must remain.', '⚠️');
                 return;
             }
@@ -2185,31 +2313,16 @@
 
             const displayTargetName = getMemberDisplayName(target);
             const confirmDesc = isBn
-                ? `সদস্য "${displayTargetName}"-কে বাদ দিতে এডমিন ১ পিন দিন:`
-                : `Enter Admin 1 PIN to remove "${displayTargetName}":`;
+                ? `সদস্য "${displayTargetName}"-কে নিষ্ক্রিয় করতে এডমিন ১ পিন দিন (পুরনো জমার ইতিহাস অক্ষত থাকবে):`
+                : `Enter Admin 1 PIN to deactivate "${displayTargetName}" (past deposit history stays intact):`;
 
             requestAdmin1PinConfirm(confirmDesc, async () => {
-                const oldIdToNewId = {};
-                const remainingMembers = membersList.filter(m => m.id !== memberId);
-                remainingMembers.forEach((m, idx) => {
-                    const newSerial = idx + 1;
-                    oldIdToNewId[m.id] = newSerial;
-                    m.id = newSerial;
-                });
-
-                membersList = remainingMembers;
-
-                deposits = deposits
-                    .filter(d => d.memberId !== memberId)
-                    .map(d => ({
-                        ...d,
-                        memberId: oldIdToNewId[d.memberId] || d.memberId
-                    }));
+                target.isActive = false;
 
                 await saveAllState();
                 applyLanguage();
                 renderMemberPinTable();
-                showToast(isBn ? `"${displayTargetName}"-কে তালিকা থেকে বাদ দেওয়া হয়েছে।` : `Removed "${displayTargetName}".`, '🗑️');
+                showToast(isBn ? `"${displayTargetName}"-কে তালিকা থেকে নিষ্ক্রিয় করা হয়েছে।` : `Deactivated "${displayTargetName}".`, '🗑️');
             });
         }
 
@@ -2356,9 +2469,8 @@
         function printSingleReceipt() {
             const content = document.getElementById('printableReceipt').innerHTML;
             const win = window.open('', '', 'width=450,height=650');
-            win.document.write(`<html><head><title>Money Receipt</title><script src="https://cdn.tailwindcss.com"><\/script></head><body class="p-6">${content}</body></html>`);
+            win.document.write(`<html><head><title>Money Receipt</title><script src="https://cdn.tailwindcss.com"><\/script></head><body class="p-6" onload="setTimeout(function(){ window.print(); window.close(); }, 300);">${content}</body></html>`);
             win.document.close();
-            setTimeout(() => { win.print(); win.close(); }, 500);
         }
 
         async function rejectDeposit(depositId) {
@@ -2398,8 +2510,8 @@
             const nextAdminPin = document.getElementById('setAdminPin').value.trim();
             const nextSubAdminPin = document.getElementById('setSubAdminPin').value.trim();
 
-            if (!nextAdminPin || !nextSubAdminPin) {
-                showToast(isBn ? 'পিন নম্বর খালি রাখা যাবে না!' : 'PIN cannot be empty!', '⚠️');
+            if (!nextAdminPin || nextAdminPin.length < 4) {
+                showToast(isBn ? 'এডমিন ১ পিন কমপক্ষে ৪ সংখ্যার হতে হবে!' : 'Admin 1 PIN must be at least 4 digits!', '⚠️');
                 return;
             }
 
