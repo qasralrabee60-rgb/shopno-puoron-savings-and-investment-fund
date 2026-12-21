@@ -1797,30 +1797,99 @@
             const d = depositsMap[id];
             if (!d) return;
             const isBn = currentLang === 'bn';
-            const updated = {
-                ...d,
-                status: 'approved',
-                approvedBy: currentUser.role === 'admin1' ? 'Admin 1' : 'Admin 2',
-                receiptNo: d.receiptNo || `SP-${String(Date.now()).slice(-6)}`,
-                updatedAt: new Date().toISOString()
-            };
+            const approverName = currentUser.role === 'admin1' ? 'Admin 1' : 'Admin 2';
+            const receiptNo = d.receiptNo || `SP-${String(Date.now()).slice(-6)}`;
+            const nowIso = new Date().toISOString();
+
+            // Strict guard: never allow any single month to exceed MONTHLY_SHARE (5000) in approved deposits
+            const arr = getDepositsArray();
+            const currentApprovedInMonth = arr
+                .filter(item => Number(item.memberId) === Number(d.memberId) && item.monthKey === d.monthKey && item.status === 'approved' && item.id !== id)
+                .reduce((sum, item) => sum + Number(item.amount), 0);
+            const capacityInTargetMonth = Math.max(0, MONTHLY_SHARE - currentApprovedInMonth);
+
+            let amountRemaining = Number(d.amount) || 0;
+            const startIdx = ALL_MONTHS.findIndex(m => m.key === d.monthKey);
+            const splitPlan = [];
+
+            if (capacityInTargetMonth > 0 && startIdx !== -1) {
+                const takeHere = Math.min(amountRemaining, capacityInTargetMonth);
+                splitPlan.push({ monthObj: ALL_MONTHS[startIdx], amount: takeHere });
+                amountRemaining -= takeHere;
+            }
+
+            if (amountRemaining > 0) {
+                for (let i = 0; i < ALL_MONTHS.length; i++) {
+                    if (amountRemaining <= 0) break;
+                    const m = ALL_MONTHS[i];
+                    if (m.key === d.monthKey) continue;
+                    const approvedInM = arr
+                        .filter(item => Number(item.memberId) === Number(d.memberId) && item.monthKey === m.key && item.status === 'approved')
+                        .reduce((sum, item) => sum + Number(item.amount), 0);
+                    const cap = Math.max(0, MONTHLY_SHARE - approvedInM);
+                    if (cap > 0) {
+                        const take = Math.min(amountRemaining, cap);
+                        splitPlan.push({ monthObj: m, amount: take });
+                        amountRemaining -= take;
+                    }
+                }
+            }
+
             try {
+                if (splitPlan.length === 0) {
+                    showToast(isBn ? 'সব মাসের সঞ্চয় ইতিমধ্যেই পূর্ণ!' : 'All months are already full!', '⚠️');
+                    return;
+                }
+
+                // Update original deposit record with the first allocation
+                const first = splitPlan[0];
+                const updated = {
+                    ...d,
+                    monthKey: first.monthObj.key,
+                    amount: first.amount,
+                    status: 'approved',
+                    approvedBy: approverName,
+                    receiptNo,
+                    updatedAt: nowIso
+                };
                 await dbPut(`/deposits/${id}`, updated);
                 depositsMap[id] = updated;
+
+                // If excess spilled over to next month(s), create separate approved entry/entries
+                for (let idx = 1; idx < splitPlan.length; idx++) {
+                    const part = splitPlan[idx];
+                    const newId = `DEP-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`;
+                    const overflowDep = {
+                        ...d,
+                        id: newId,
+                        monthKey: part.monthObj.key,
+                        amount: part.amount,
+                        status: 'approved',
+                        approvedBy: approverName,
+                        receiptNo: `${receiptNo}-${idx}`,
+                        updatedAt: nowIso
+                    };
+                    await dbPut(`/deposits/${newId}`, overflowDep);
+                    depositsMap[newId] = overflowDep;
+                }
+
                 refreshAllViews();
-                showToast(isBn ? 'জমা অনুমোদিত হয়েছে!' : 'Deposit approved!', '🎉');
+                const movedMsg = splitPlan.length > 1
+                    ? (isBn ? 'জমা অনুমোদিত ও বাড়তি টাকা পরের মাসে স্থানান্তরিত হয়েছে!' : 'Approved & excess moved to next month!')
+                    : (isBn ? 'জমা অনুমোদিত হয়েছে!' : 'Deposit approved!');
+                showToast(movedMsg, '🎉');
 
                 const member = membersList.find(m => Number(m.id) === Number(updated.memberId));
-                const mObj = ALL_MONTHS.find(m => m.key === updated.monthKey);
                 const targetPhone = (member && member.whatsapp) ? member.whatsapp : updated.senderPhone;
                 const mDisplayName = getMemberNameById(updated.memberId, updated.memberName);
+                const monthsSummary = splitPlan.map(p => `${getMonthDisplay(p.monthObj)} (${isBn ? toBnNum(p.amount) : p.amount}/-)`).join(', ');
                 const totalMemberApproved = getDepositsArray()
                     .filter(item => Number(item.memberId) === Number(updated.memberId) && item.status === 'approved')
                     .reduce((sum, item) => sum + Number(item.amount), 0);
 
                 const receiptMsg = isBn
-                    ? `*মানি রিসিট (অনুমোদিত)*\n*স্বপ্ন পূরণ সঞ্চয় ও বিনিয়োগ তহবিল*\n\nরিসিট নং: *${updated.receiptNo}*\nসদস্য: *${toBnNum(String(updated.memberId).padStart(2, '0'))}. ${mDisplayName}*\nমাস: *${getMonthDisplay(mObj)}*\nজমার পরিমাণ: *${toBnNum(updated.amount)}/- টাকা*\nমাধ্যম: ${formatMethodDisplay(updated.method)} (TrxID: ${updated.trxId})\nমোট সঞ্চয়: *${toBnNum(totalMemberApproved)}/- টাকা*\nঅনুমোদক: ${updated.approvedBy}\n\nধন্যবাদ।`
-                    : `*MONEY RECEIPT (APPROVED)*\n*Shopno Puron Savings & Investment Fund*\n\nReceipt No: *${updated.receiptNo}*\nMember: *${String(updated.memberId).padStart(2, '0')}. ${mDisplayName}*\nMonth: *${getMonthDisplay(mObj)}*\nAmount: *${updated.amount}/- BDT*\nMethod: ${updated.method} (TrxID: ${updated.trxId})\nTotal Savings: *${totalMemberApproved}/- BDT*\nApproved By: ${updated.approvedBy}\n\nThank you.`;
+                    ? `*মানি রিসিট (অনুমোদিত)*\n*স্বপ্ন পূরণ সঞ্চয় ও বিনিয়োগ তহবিল*\n\nরিসিট নং: *${updated.receiptNo}*\nসদস্য: *${toBnNum(String(updated.memberId).padStart(2, '0'))}. ${mDisplayName}*\nমাস: *${monthsSummary}*\nজমার পরিমাণ: *${toBnNum(d.amount)}/- টাকা*\nমাধ্যম: ${formatMethodDisplay(updated.method)} (TrxID: ${updated.trxId})\nমোট সঞ্চয়: *${toBnNum(totalMemberApproved)}/- টাকা*\nঅনুমোদক: ${updated.approvedBy}\n\nধন্যবাদ।`
+                    : `*MONEY RECEIPT (APPROVED)*\n*Shopno Puron Savings & Investment Fund*\n\nReceipt No: *${updated.receiptNo}*\nMember: *${String(updated.memberId).padStart(2, '0')}. ${mDisplayName}*\nMonth: *${monthsSummary}*\nAmount: *${d.amount}/- BDT*\nMethod: ${updated.method} (TrxID: ${updated.trxId})\nTotal Savings: *${totalMemberApproved}/- BDT*\nApproved By: ${updated.approvedBy}\n\nThank you.`;
                 openWaModal(targetPhone, receiptMsg);
             } catch (e) {
                 showToast('Error: ' + e.message, '⚠️');
