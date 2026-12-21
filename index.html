@@ -210,8 +210,12 @@
 
                 <div>
                     <label id="lblEnterPin" class="block text-sm font-bold text-slate-700 mb-1.5">গোপন পিন নম্বর (৬+ সংখ্যা)</label>
-                    <input type="password" id="loginPinInput" minlength="6" required placeholder="আপনার গোপন পিন লিখুন"
-                           class="w-full px-3.5 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-800 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#136f79]">
+                    <div class="relative">
+                        <input type="password" id="loginPinInput" minlength="6" required placeholder="আপনার গোপন পিন লিখুন"
+                               class="w-full px-3.5 py-3 pr-11 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-800 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#136f79]">
+                        <button type="button" onclick="togglePinVisibility('loginPinInput', this)" title="দেখুন / লুকান"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#0e565e] text-base cursor-pointer select-none">👁️</button>
+                    </div>
                     <p id="loginErrorMsg" class="text-xs text-red-600 font-semibold mt-1.5 hidden">❌ ইমেইল বা পিন নম্বর সঠিক নয়।</p>
                 </div>
 
@@ -529,7 +533,10 @@
                             <!-- Admin 2 Firebase Auth Provisioning -->
                             <div class="pt-3.5 border-t border-slate-100 space-y-2">
                                 <p id="lblAdmin2AuthTitle" class="text-xs font-bold text-slate-700">👤 এডমিন ২ Firebase Auth পিন সেট / রিসেট</p>
-                                <input type="password" id="newAdmin2PinInput" minlength="6" placeholder="নতুন পিন (৬+ সংখ্যা)" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold">
+                                <div class="relative">
+                                    <input type="password" id="newAdmin2PinInput" minlength="6" placeholder="নতুন পিন (৬+ সংখ্যা)" class="w-full px-3 py-2 pr-9 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold">
+                                    <button type="button" onclick="togglePinVisibility('newAdmin2PinInput', this)" title="দেখুন / লুকান" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#0e565e] text-sm cursor-pointer select-none">👁️</button>
+                                </div>
                                 <button type="button" onclick="provisionAdmin2Auth()" id="btnProvisionAdmin2" class="w-full bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold py-2.5 rounded-xl transition cursor-pointer">
                                     🔐 এডমিন ২ পিন সেট করুন
                                 </button>
@@ -579,7 +586,10 @@
                                         <input type="tel" id="newMemberWaInput" placeholder="হোয়াটসঅ্যাপ (8801...)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#135d66]">
                                     </div>
                                     <div class="sm:col-span-2">
-                                        <input type="password" id="newMemberPinInput" minlength="6" placeholder="পিন (৬+ সংখ্যা)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono text-center font-bold focus:outline-none focus:ring-2 focus:ring-[#135d66]">
+                                        <div class="relative">
+                                            <input type="password" id="newMemberPinInput" minlength="6" placeholder="পিন (৬+ সংখ্যা)" class="w-full px-3 py-2 pr-8 bg-white border border-slate-300 rounded-lg text-xs font-mono text-center font-bold focus:outline-none focus:ring-2 focus:ring-[#135d66]">
+                                            <button type="button" onclick="togglePinVisibility('newMemberPinInput', this)" title="দেখুন / লুকান" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#0e565e] text-xs cursor-pointer select-none">👁️</button>
+                                        </div>
                                     </div>
                                     <div class="sm:col-span-2">
                                         <button type="button" onclick="addNewMember()" id="btnAddNewMember" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg transition cursor-pointer">
@@ -798,6 +808,19 @@
         let depositsMap = {};
         let rolesMap = {};
         let settings = { adminWhatsapp: "8801700000000", admin2Email: "a2@sopno.app" };
+
+        
+        function togglePinVisibility(inputId, btnEl) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            if (input.type === 'password') {
+                input.type = 'text';
+                if (btnEl) btnEl.textContent = '🙈';
+            } else {
+                input.type = 'password';
+                if (btnEl) btnEl.textContent = '👁️';
+            }
+        }
 
         function escapeHtml(value) {
             return String(value ?? '')
@@ -1588,8 +1611,8 @@
 
             document.getElementById('ledgerTableHead').innerHTML = `
                 <tr class="bg-[#135d66] text-white">
-                    <th class="border border-slate-300 py-2.5 px-2 text-center w-10 sticky left-0 bg-[#135d66] z-20">${isBn ? 'ক্রঃ' : 'SL'}</th>
-                    <th class="border border-slate-300 py-2.5 px-3 text-left min-w-[165px] max-w-[185px] sticky left-10 bg-[#135d66] z-20 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.2)]">${isBn ? 'সদস্যের নাম' : 'Member Name'}</th>
+                    <th class="border border-slate-300 py-2.5 px-2 text-center w-10 bg-[#135d66]">${isBn ? 'ক্রঃ' : 'SL'}</th>
+                    <th class="border border-slate-300 py-2.5 px-3 text-left min-w-[165px] max-w-[185px] bg-[#135d66]">${isBn ? 'সদস্যের নাম' : 'Member Name'}</th>
                     ${yearMonths.map(m => `<th class="border border-slate-300 py-2.5 px-1.5 text-center min-w-[68px]">${isBn ? m.bn : m.en}</th>`).join('')}
                     <th class="border border-slate-300 py-2.5 px-2.5 text-center bg-[#0e4950] min-w-[85px]">${isBn ? 'মোট' : 'Total'}</th>
                 </tr>
@@ -1633,8 +1656,8 @@
 
                 return `
                     <tr class="${rowBg} hover:bg-teal-50/70 transition">
-                        <td class="border border-slate-300 py-2 px-2 text-center font-semibold text-slate-600 sticky left-0 ${rowBg} z-10">${isBn ? toBnNum(String(member.id).padStart(2, '0')) : String(member.id).padStart(2, '0')}</td>
-                        <td class="border border-slate-300 py-2 px-3 font-semibold text-slate-800 whitespace-nowrap truncate max-w-[185px] sticky left-10 ${rowBg} z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.12)]" title="${escapeHtml(memberDisplayName)}">${escapeHtml(memberDisplayName)}</td>
+                        <td class="border border-slate-300 py-2 px-2 text-center font-semibold text-slate-600 ${rowBg}">${isBn ? toBnNum(String(member.id).padStart(2, '0')) : String(member.id).padStart(2, '0')}</td>
+                        <td class="border border-slate-300 py-2 px-3 font-semibold text-slate-800 whitespace-nowrap truncate max-w-[185px] ${rowBg}" title="${escapeHtml(memberDisplayName)}">${escapeHtml(memberDisplayName)}</td>
                         ${monthCells}
                         <td class="border border-slate-300 py-2 px-2.5 text-center font-bold text-[#0e4950] bg-teal-50/40">${isBn ? toBnNum(rowTotal) : rowTotal}/-</td>
                     </tr>
@@ -1643,7 +1666,7 @@
 
             document.getElementById('ledgerTableFoot').innerHTML = `
                 <tr>
-                    <td colspan="2" class="border border-slate-300 py-2.5 px-3 text-right sticky left-0 bg-[#135d66] z-10">${isBn ? 'সর্বমোট:' : 'Total:'}</td>
+                    <td colspan="2" class="border border-slate-300 py-2.5 px-3 text-right bg-[#135d66]">${isBn ? 'সর্বমোট:' : 'Total:'}</td>
                     ${yearMonths.map(m => `<td class="border border-slate-300 py-2.5 px-1.5 text-center text-xs">${isBn ? toBnNum(monthTotals[m.key]) : monthTotals[m.key]}</td>`).join('')}
                     <td class="border border-slate-300 py-2.5 px-2.5 text-center bg-[#0e4950] text-sm">${isBn ? toBnNum(grandTotal) : grandTotal}/-</td>
                 </tr>
@@ -1755,7 +1778,10 @@
                     <td class="border border-slate-200 py-1.5 px-2"><input type="text" id="mNameEn-${m.id}" value="${escapeHtml(m.nameEn || '')}" class="w-full px-2 py-1 bg-slate-50 border border-slate-300 rounded-lg font-semibold text-xs"></td>
                     <td class="border border-slate-200 py-1.5 px-1.5"><input type="tel" id="mWa-${m.id}" value="${escapeHtml(m.whatsapp || '')}" class="w-full px-2 py-1 bg-slate-50 border border-slate-300 rounded-lg font-mono text-xs"></td>
                     <td class="border border-slate-200 py-1.5 px-2 font-mono text-[11px] text-slate-600">${escapeHtml(m.authEmail || `m${String(m.id).padStart(2, '0')}@sopno.app`)}</td>
-                    <td class="border border-slate-200 py-1.5 px-2"><input type="password" id="mPin-${m.id}" minlength="6" placeholder="${isBn ? 'পরিবর্তন করতে দিন' : 'New 6+ PIN'}" class="w-full px-2 py-1 bg-amber-50 border border-amber-300 rounded-lg font-mono text-center text-xs font-bold"></td>
+                    <td class="border border-slate-200 py-1.5 px-2"><div class="relative">
+                        <input type="password" id="mPin-${m.id}" minlength="6" placeholder="${isBn ? 'পরিবর্তন করতে দিন' : 'New 6+ PIN'}" class="w-full px-2 py-1 pr-7 bg-amber-50 border border-amber-300 rounded-lg font-mono text-center text-xs font-bold">
+                        <button type="button" onclick="togglePinVisibility('mPin-${m.id}', this)" title="${isBn ? 'দেখুন / লুকান' : 'Show / Hide'}" class="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#0e565e] text-xs cursor-pointer select-none">👁️</button>
+                    </div></td>
                     <td class="border border-slate-200 py-1.5 px-2 text-center">
                         <div class="flex items-center justify-center gap-1">
                             <button onclick="saveMemberRow(${m.id})" class="bg-[#135d66] hover:bg-[#0e4950] text-white text-xs font-bold px-2 py-1 rounded-lg cursor-pointer">💾 ${isBn ? 'সেভ' : 'Save'}</button>
