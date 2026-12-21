@@ -1412,9 +1412,13 @@
 
                     if (currentUser) {
                         populateFormDropdowns();
-                        const isTypingInAdmin = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA') && activeEl.closest('#view-admin');
-                        if (!isTypingInAdmin) {
+                        const adminView = document.getElementById('view-admin');
+                        const isAdminTabOpen = adminView && !adminView.classList.contains('hidden');
+                        if (!isAdminTabOpen) {
                             refreshAllViews();
+                        } else {
+                            updateTotalFundCard();
+                            updatePendingBadge();
                         }
                     }
                     setCloudSyncStatus('online', 'লাইভ ক্লাউড সিঙ্ক', 'Live Cloud Sync');
