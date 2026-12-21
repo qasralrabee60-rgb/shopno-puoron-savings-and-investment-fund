@@ -1208,11 +1208,26 @@
             }
         });
 
+        async function fetchPublicMembersList() {
+            try {
+                const res = await fetch(`${BASE_DB_URL}/membersList.json`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (Array.isArray(data) && data.length > 0) {
+                    membersList = data.map(m => ({ ...m, isActive: m.isActive !== false }));
+                    populateLoginDropdown();
+                }
+            } catch (e) {
+                console.warn("Public membersList fetch failed:", e);
+            }
+        }
+
         mainAuth.onAuthStateChanged(async (user) => {
             if (!user) {
                 currentUser = null;
                 document.getElementById('mainAppContainer').classList.add('hidden');
                 document.getElementById('loginScreen').classList.remove('hidden');
+                await fetchPublicMembersList();
                 applyLanguage();
                 return;
             }
