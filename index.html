@@ -431,13 +431,16 @@
                 <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col lg:flex-row justify-between items-center gap-3 no-print">
                     <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
                         <label id="lblSelectYear" class="text-sm font-bold text-slate-700">বছর:</label>
-                        <select id="yearFilter" onchange="renderLedgerTable()" class="px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-[#135d66] focus:outline-none focus:ring-2 focus:ring-[#135d66]">
+                        <select id="yearFilter" onchange="populateSingleMonthFilter(); renderLedgerTable()" class="px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-[#135d66] focus:outline-none focus:ring-2 focus:ring-[#135d66]">
                             <option value="2026" selected>২০২৬ (জুন - ডিসেম্বর)</option>
                             <option value="2027">২০২৭ (জানুয়ারি - ডিসেম্বর)</option>
                             <option value="2028">২০২৮ (জানুয়ারি - ডিসেম্বর)</option>
                             <option value="2029">২০২৯ (জানুয়ারি - ডিসেম্বর)</option>
                             <option value="2030">২০৩০ (জানুয়ারি - ডিসেম্বর)</option>
                             <option value="2031">২০৩১ (জানুয়ারি - ডিসেম্বর)</option>
+                        </select>
+                        <select id="singleMonthFilter" onchange="renderLedgerTable()" class="px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-[#135d66] focus:outline-none focus:ring-2 focus:ring-[#135d66]">
+                            <option value="ALL">সকল মাস</option>
                         </select>
                         <input type="text" id="memberSearch" onkeyup="renderLedgerTable()" placeholder="নাম খুঁজুন..." class="px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm w-40 sm:w-52 focus:outline-none focus:ring-2 focus:ring-[#135d66]">
                     </div>
@@ -464,6 +467,9 @@
                             বাৎসরিক সঞ্চয় হিসাব | বছর: ২০২৬
                         </p>
                     </div>
+
+                    <!-- Single Month Summary Banner (visible only when a single month is selected) -->
+                    <div id="singleMonthSummaryBanner" class="hidden mb-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-center"></div>
 
                     <!-- Responsive Matrix Table -->
                     <div class="overflow-x-auto">
@@ -1090,6 +1096,7 @@
                 yf.options[4].text = isBn ? '২০৩০ (জানুয়ারি - ডিসেম্বর)' : '2030 (January - December)';
                 yf.options[5].text = isBn ? '২০৩১ (জানুয়ারি - ডিসেম্বর)' : '2031 (January - December)';
             }
+            populateSingleMonthFilter();
             document.getElementById('memberSearch').placeholder = isBn ? 'নাম খুঁজুন...' : 'Search name...';
             document.getElementById('btnDownloadPdf').innerHTML = isBn ? '<span>📄</span> PDF ডাউনলোড' : '<span>📄</span> Download PDF';
             document.getElementById('btnDownloadExcel').innerHTML = isBn ? '<span>📊</span> Excel ডাউনলোড' : '<span>📊</span> Download Excel';
@@ -1596,18 +1603,87 @@
             }).join('');
         }
 
+        function populateSingleMonthFilter() {
+            const sel = document.getElementById('singleMonthFilter');
+            const yf = document.getElementById('yearFilter');
+            if (!sel || !yf) return;
+            const selectedYear = yf.value;
+            const isBn = currentLang === 'bn';
+            const prevVal = sel.value;
+            const yearMonths = ALL_MONTHS.filter(m => m.year === selectedYear);
+
+            sel.innerHTML = `<option value="ALL">${isBn ? 'সকল মাস' : 'All Months'}</option>` +
+                yearMonths.map(m => `<option value="${m.key}">${isBn ? m.bn : m.en}</option>`).join('');
+
+            if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
+                sel.value = prevVal;
+            } else {
+                sel.value = 'ALL';
+            }
+        }
+
         function renderLedgerTable() {
             const selectedYear = document.getElementById('yearFilter').value;
+            const smSel = document.getElementById('singleMonthFilter');
+            if (smSel && smSel.options.length <= 1) populateSingleMonthFilter();
+            const selectedMonthKey = smSel ? smSel.value : 'ALL';
             const searchQuery = document.getElementById('memberSearch').value.toLowerCase().trim();
             const isBn = currentLang === 'bn';
             const arr = getDepositsArray();
 
-            const yearDisplay = isBn ? toBnNum(selectedYear) : selectedYear;
-            document.getElementById('reportYearSubtitle').textContent = isBn
-                ? `বাৎসরিক সঞ্চয় হিসাব | বছর: ${yearDisplay}`
-                : `Annual Savings Statement | Year: ${yearDisplay}`;
+            const allYearMonths = ALL_MONTHS.filter(m => m.year === selectedYear);
+            const isSingleMonth = selectedMonthKey !== 'ALL' && allYearMonths.some(m => m.key === selectedMonthKey);
+            const yearMonths = isSingleMonth
+                ? allYearMonths.filter(m => m.key === selectedMonthKey)
+                : allYearMonths;
 
-            const yearMonths = ALL_MONTHS.filter(m => m.year === selectedYear);
+            const yearDisplay = isBn ? toBnNum(selectedYear) : selectedYear;
+            if (isSingleMonth) {
+                const mObj = yearMonths[0];
+                document.getElementById('reportYearSubtitle').textContent = isBn
+                    ? `একক মাসের সঞ্চয় হিসাব | ${mObj.bn} ${mObj.yearBn}`
+                    : `Single Month Savings Statement | ${mObj.en} ${mObj.year}`;
+            } else {
+                document.getElementById('reportYearSubtitle').textContent = isBn
+                    ? `বাৎসরিক সঞ্চয় হিসাব | বছর: ${yearDisplay}`
+                    : `Annual Savings Statement | Year: ${yearDisplay}`;
+            }
+
+            const banner = document.getElementById('singleMonthSummaryBanner');
+            if (banner) {
+                if (isSingleMonth) {
+                    const activeMems = getActiveMembers();
+                    let paidCount = 0;
+                    let pendingCount = 0;
+                    let dueCount = 0;
+                    activeMems.forEach(mem => {
+                        const mDeps = arr.filter(d => Number(d.memberId) === Number(mem.id) && d.monthKey === selectedMonthKey);
+                        const appSum = mDeps.filter(d => d.status === 'approved').reduce((s, d) => s + Number(d.amount), 0);
+                        const penSum = mDeps.filter(d => d.status === 'pending').reduce((s, d) => s + Number(d.amount), 0);
+                        if (appSum > 0) paidCount++;
+                        else if (penSum > 0) pendingCount++;
+                        else dueCount++;
+                    });
+                    banner.classList.remove('hidden');
+                    banner.innerHTML = `
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+                            <div class="text-[11px] font-semibold text-emerald-800">${isBn ? '✔️ জমা দিয়েছেন (অনুমোদিত)' : '✔️ Paid (Approved)'}</div>
+                            <div class="text-lg font-extrabold text-emerald-700">${isBn ? toBnNum(paidCount) : paidCount} ${isBn ? 'জন' : ''}</div>
+                        </div>
+                        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+                            <div class="text-[11px] font-semibold text-amber-800">${isBn ? '⏳ অপেক্ষমাণ' : '⏳ Pending'}</div>
+                            <div class="text-lg font-extrabold text-amber-700">${isBn ? toBnNum(pendingCount) : pendingCount} ${isBn ? 'জন' : ''}</div>
+                        </div>
+                        <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5">
+                            <div class="text-[11px] font-semibold text-rose-800">${isBn ? '❌ বাকি আছে' : '❌ Unpaid / Due'}</div>
+                            <div class="text-lg font-extrabold text-rose-700">${isBn ? toBnNum(dueCount) : dueCount} ${isBn ? 'জন' : ''}</div>
+                        </div>
+                    `;
+                } else {
+                    banner.classList.add('hidden');
+                    banner.innerHTML = '';
+                }
+            }
 
             document.getElementById('ledgerTableHead').innerHTML = `
                 <tr class="bg-[#135d66] text-white">
