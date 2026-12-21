@@ -1000,8 +1000,17 @@
                 }).join('');
             }
 
-            if (prevSelected && Array.from(select.options).some(opt => opt.value === prevSelected)) {
-                select.value = prevSelected;
+            const savedAccount = localStorage.getItem("shopno_last_login_account");
+            if (loginRoleTab === 'member' && savedAccount && savedAccount.startsWith('member-') && Array.from(select.options).some(opt => opt.value === savedAccount)) {
+                select.value = savedAccount;
+                select.disabled = true;
+                select.classList.add('bg-slate-100', 'text-slate-700', 'cursor-not-allowed');
+            } else {
+                select.disabled = false;
+                select.classList.remove('bg-slate-100', 'text-slate-700', 'cursor-not-allowed');
+                if (prevSelected && Array.from(select.options).some(opt => opt.value === prevSelected)) {
+                    select.value = prevSelected;
+                }
             }
             updateLoginFields();
         }
@@ -1199,6 +1208,7 @@
 
             try {
                 await mainAuth.signInWithEmailAndPassword(email, pin);
+                localStorage.setItem("shopno_last_login_account", val);
             } catch (err) {
                 errEl.textContent = isBn ? '❌ ইমেইল বা পিন নম্বর সঠিক নয়।' : '❌ Incorrect email or PIN.';
                 errEl.classList.remove('hidden');
@@ -1239,6 +1249,12 @@
             } else if (rolesMap && rolesMap[user.uid]) {
                 role = rolesMap[user.uid].role;
                 memberId = rolesMap[user.uid].memberId !== undefined ? Number(rolesMap[user.uid].memberId) : null;
+            } else if (user.email) {
+                const match = membersList.find(m => m.authEmail && m.authEmail.toLowerCase() === user.email.toLowerCase());
+                if (match) memberId = Number(match.id);
+            }
+            if (role === 'member' && memberId) {
+                localStorage.setItem("shopno_last_login_account", `member-${memberId}`);
             }
             currentUser = { uid: user.uid, role, memberId };
             enterApp();
